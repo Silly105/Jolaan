@@ -52,7 +52,7 @@ class EventAdminController
                 <?php if (empty($events)): ?>
                     <p style="margin:0;color:#64748b;">Noch keine Veranstaltungen angelegt.</p>
                 <?php else: ?>
-                    <table class="data-table">
+                    <table class="data-table mobile-cards-table">
                         <thead>
                             <tr>
                                 <th>Veranstaltung</th>
@@ -70,22 +70,26 @@ class EventAdminController
                                 $eFormatted = format_date($ev['end_date']);
                             ?>
                                 <tr>
-                                    <td>
-                                        <strong><?= e($ev['title']) ?></strong>
-                                        <?php if ($ev['subtitle'] !== ''): ?>
-                                            <div style="font-size:0.82rem;color:#64748b;"><?= e($ev['subtitle']) ?></div>
-                                        <?php endif; ?>
+                                    <td class="mcard-head">
+                                        <div>
+                                            <strong><?= e($ev['title']) ?></strong>
+                                            <?php if ($ev['subtitle'] !== ''): ?>
+                                                <div style="font-size:0.82rem;color:#64748b;"><?= e($ev['subtitle']) ?></div>
+                                            <?php endif; ?>
+                                        </div>
                                     </td>
-                                    <td style="width:110px;min-width:102px;max-width:115px;line-height:1.35;">
-                                        <?php if ($sFormatted === $eFormatted): ?>
-                                            <?= e($sFormatted) ?>
-                                        <?php else: ?>
-                                            <span style="white-space:nowrap;"><?= e($sFormatted) ?> –</span><br>
-                                            <span style="white-space:nowrap;"><?= e($eFormatted) ?></span>
-                                        <?php endif; ?>
+                                    <td data-label="Datum" style="width:110px;min-width:102px;max-width:115px;line-height:1.35;">
+                                        <div class="mcard-val">
+                                            <?php if ($sFormatted === $eFormatted): ?>
+                                                <?= e($sFormatted) ?>
+                                            <?php else: ?>
+                                                <span style="white-space:nowrap;"><?= e($sFormatted) ?> –</span><br>
+                                                <span style="white-space:nowrap;"><?= e($eFormatted) ?></span>
+                                            <?php endif; ?>
+                                        </div>
                                     </td>
-                                    <td>
-                                        <div style="display:flex;flex-wrap:wrap;gap:0.25rem;">
+                                    <td data-label="Status">
+                                        <div class="mcard-val" style="display:flex;flex-wrap:wrap;gap:0.25rem;">
                                             <?php if ($ev['status'] === 'open'): ?>
                                                 <span class="badge badge-green">Anmeldung offen</span>
                                             <?php else: ?>
@@ -99,34 +103,38 @@ class EventAdminController
                                             <?php endif; ?>
                                         </div>
                                     </td>
-                                    <td>
-                                        <strong><?= $ev['confirmed_regs'] ?></strong> bestätigt
-                                        <?php if ($ev['waitlist_regs'] > 0): ?>
-                                            <span style="color:#c2410c;font-weight:600;">(+ <?= $ev['waitlist_regs'] ?> WL)</span>
-                                        <?php endif; ?>
-                                        <span style="color:#64748b;">(ges. <?= $ev['total_regs'] ?>)</span>
-                                        <?php if ($ev['unpaid_regs'] > 0): ?>
-                                            <div style="font-size:0.8rem;color:#b45309;"><?= $ev['unpaid_regs'] ?> Zahlung(en) offen</div>
-                                        <?php endif; ?>
+                                    <td data-label="Anmeldungen">
+                                        <div class="mcard-val">
+                                            <strong><?= $ev['confirmed_regs'] ?></strong> bestätigt
+                                            <?php if ($ev['waitlist_regs'] > 0): ?>
+                                                <span style="color:#c2410c;font-weight:600;">(+ <?= $ev['waitlist_regs'] ?> WL)</span>
+                                            <?php endif; ?>
+                                            <span style="color:#64748b;">(ges. <?= $ev['total_regs'] ?>)</span>
+                                            <?php if ($ev['unpaid_regs'] > 0): ?>
+                                                <div style="font-size:0.8rem;color:#b45309;"><?= $ev['unpaid_regs'] ?> Zahlung(en) offen</div>
+                                            <?php endif; ?>
+                                        </div>
                                     </td>
-                                    <td>
-                                        <?php foreach ($ev['groups'] as $g):
-                                            if ((int)($g['show_in_registration'] ?? 1) === 0 && (int)$g['total_count'] === 0) continue;
-                                        ?>
-                                            <div style="font-size:0.82rem;">
-                                                <?= e($g['name_de']) ?>:
-                                                <?php if ((int)($g['show_in_registration'] ?? 1) === 0): ?>
-                                                    <em><?= (int)$g['total_count'] ?> (intern)</em>
-                                                <?php elseif ($g['calculated_free'] !== null): ?>
-                                                    <strong><?= (int)$g['calculated_free'] ?></strong> frei
-                                                    <?= $g['is_overridden'] ? '(manuell)' : '' ?>
-                                                <?php else: ?>
-                                                    <em>unbegrenzt</em>
-                                                <?php endif; ?>
-                                            </div>
-                                        <?php endforeach; ?>
+                                    <td data-label="Plätze">
+                                        <div class="mcard-val">
+                                            <?php foreach ($ev['groups'] as $g):
+                                                if ((int)($g['show_in_registration'] ?? 1) === 0 && (int)$g['total_count'] === 0) continue;
+                                            ?>
+                                                <div style="font-size:0.82rem;">
+                                                    <?= e($g['name_de']) ?>:
+                                                    <?php if ((int)($g['show_in_registration'] ?? 1) === 0): ?>
+                                                        <em><?= (int)$g['total_count'] ?> (intern)</em>
+                                                    <?php elseif ($g['calculated_free'] !== null): ?>
+                                                        <strong><?= (int)$g['calculated_free'] ?></strong> frei
+                                                        <?= $g['is_overridden'] ? '(manuell)' : '' ?>
+                                                    <?php else: ?>
+                                                        <em>unbegrenzt</em>
+                                                    <?php endif; ?>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </div>
                                     </td>
-                                    <td>
+                                    <td class="mcard-actions">
                                         <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
                                             <a href="admin.php?module=registrations&event_id=<?= $eid ?>" class="btn btn-primary btn-sm">Anmeldeverwaltung</a>
                                             <a href="admin.php?module=lists&event_id=<?= $eid ?>" class="btn btn-secondary btn-sm">Listen</a>
@@ -652,11 +660,11 @@ class EventAdminController
                 </div>
             </div>
 
-            <div style="margin-bottom:2rem;">
+            <div style="margin-bottom:2rem;display:flex;flex-wrap:wrap;gap:0.65rem;align-items:center;">
                 <button type="submit" class="btn btn-primary" style="font-size:1rem;padding:0.7rem 1.5rem;">
                     💾 <?= $isNew ? 'Veranstaltung jetzt anlegen' : 'Änderungen speichern' ?>
                 </button>
-                <a href="admin.php" class="btn btn-secondary" style="margin-left:0.5rem;">Zurück zur Übersicht</a>
+                <a href="admin.php" class="btn btn-secondary">Zurück zur Übersicht</a>
             </div>
         </form>
 
@@ -669,8 +677,8 @@ class EventAdminController
                     <form method="post" action="admin.php?module=events&action=delete&id=<?= $id ?>" onsubmit="return confirm('Veranstaltung samt aller Anmeldungen wirklich unwiderruflich löschen?');">
                         <?= Auth::csrfField() ?>
                         <p style="margin-top:0;">Um diese Veranstaltung inklusive aller eingegangenen Anmeldungen unwiderruflich zu löschen, tippe <strong>LÖSCHEN</strong> in das Feld</p>
-                        <div style="display:flex;gap:0.75rem;max-width:420px;">
-                            <input type="text" name="confirm_text" placeholder="LÖSCHEN" required>
+                        <div style="display:flex;flex-wrap:wrap;gap:0.75rem;max-width:420px;">
+                            <input type="text" name="confirm_text" placeholder="LÖSCHEN" style="flex:1 1 180px;" required>
                             <button type="submit" class="btn btn-danger">Endgültig löschen</button>
                         </div>
                     </form>
@@ -776,20 +784,16 @@ class EventAdminController
                     <?= Auth::csrfField() ?>
                     <input type="hidden" name="sub_action" value="save_all">
                     <div class="table-responsive">
-                        <table class="data-table">
+                        <table class="data-table mobile-cards-table">
                             <thead>
                                 <tr>
-                                    <th style="width:105px;">Sort.</th>
-                                    <th>Bezeichnung (DE)*</th>
-                                    <th>Bezeichnung (EN)</th>
-                                    <th>Max. Plätze (0 = unbegrenzt)</th>
-                                    <th>Bestätigte Anm.</th>
-                                    <th>Manueller Override</th>
-                                    <th>Aktuell angezeigt</th>
-                                    <th style="text-align:center;">In Anmeldung anzeigen</th>
-                                    <th style="text-align:center;">Auf Startseite</th>
-                                    <th style="text-align:center;">Gruppe voll / gesperrt</th>
-                                    <th>Löschen</th>
+                                    <th style="width:68px;">Sort.</th>
+                                    <th>Bezeichnung (DE / EN)</th>
+                                    <th style="width:100px;">Max. Plätze<br><span style="font-weight:400;font-size:0.74rem;color:#64748b;">(0 = unbegrenzt)</span></th>
+                                    <th style="width:105px;">Override<br><span style="font-weight:400;font-size:0.74rem;color:#64748b;">(leer = Auto)</span></th>
+                                    <th>Belegung &amp; Status</th>
+                                    <th>Optionen</th>
+                                    <th style="width:65px;text-align:center;">Löschen</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -798,51 +802,62 @@ class EventAdminController
                                     $inReg = (int)($g['show_in_registration'] ?? 1) === 1;
                                 ?>
                                     <tr>
-                                        <td>
+                                        <td data-label="Sortierung">
                                             <input type="number" class="sort-input" name="groups[<?= $gid ?>][sort_order]" value="<?= (int)$g['sort_order'] ?>">
                                         </td>
-                                        <td>
-                                            <input type="text" name="groups[<?= $gid ?>][name_de]" value="<?= e($g['name_de']) ?>" required>
+                                        <td data-label="Bezeichnung">
+                                            <div class="mcard-val" style="display:flex;flex-direction:column;gap:0.3rem;min-width:145px;">
+                                                <input type="text" name="groups[<?= $gid ?>][name_de]" value="<?= e($g['name_de']) ?>" placeholder="Deutsch *" required style="padding:0.38rem 0.55rem;font-weight:600;">
+                                                <input type="text" name="groups[<?= $gid ?>][name_en]" value="<?= e($g['name_en']) ?>" placeholder="Englisch (optional)" style="padding:0.32rem 0.55rem;font-size:0.82rem;color:#475569;">
+                                            </div>
                                         </td>
-                                        <td>
-                                            <input type="text" name="groups[<?= $gid ?>][name_en]" value="<?= e($g['name_en']) ?>">
+                                        <td data-label="Max. Plätze" style="width:100px;">
+                                            <input type="number" min="0" name="groups[<?= $gid ?>][max_seats]" value="<?= (int)$g['max_seats'] ?>" style="padding:0.38rem 0.5rem;">
                                         </td>
-                                        <td style="width:120px;">
-                                            <input type="number" min="0" name="groups[<?= $gid ?>][max_seats]" value="<?= (int)$g['max_seats'] ?>">
+                                        <td data-label="Override" style="width:105px;">
+                                            <input type="number" min="0" name="groups[<?= $gid ?>][manual_free_override]" value="<?= $g['manual_free_override'] !== null ? (int)$g['manual_free_override'] : '' ?>" placeholder="Auto" style="padding:0.38rem 0.5rem;">
                                         </td>
-                                        <td>
-                                            <strong><?= (int)$g['confirmed_count'] ?></strong>
-                                            <?php if ((int)($g['waitlist_count'] ?? 0) > 0): ?>
-                                                <span class="badge badge-orange">+<?= (int)$g['waitlist_count'] ?> WL</span>
-                                            <?php endif; ?>
-                                            <span style="color:#64748b;">(ges. <?= (int)$g['total_count'] ?>)</span>
+                                        <td data-label="Belegung">
+                                            <div class="mcard-val" style="line-height:1.45;">
+                                                <div>
+                                                    <strong><?= (int)$g['confirmed_count'] ?></strong> best.
+                                                    <?php if ((int)($g['waitlist_count'] ?? 0) > 0): ?>
+                                                        <span class="badge badge-orange">+<?= (int)$g['waitlist_count'] ?> WL</span>
+                                                    <?php endif; ?>
+                                                    <span style="color:#64748b;font-size:0.82rem;">(ges. <?= (int)$g['total_count'] ?>)</span>
+                                                </div>
+                                                <div style="margin-top:0.2rem;">
+                                                    <?php if (!$inReg): ?>
+                                                        <span class="badge badge-gray">Intern</span>
+                                                    <?php elseif (!empty($g['has_waiting_queue']) && ($g['raw_free'] ?? 0) > 0): ?>
+                                                        <span class="badge badge-orange" title="Nach außen hin weiterhin als ausgebucht angezeigt, bis die Warteliste abgearbeitet ist"><?= (int)$g['raw_free'] ?> frei für WL (Außen: Voll)</span>
+                                                    <?php elseif ($g['is_full']): ?>
+                                                        <span class="badge badge-red">Ausgebucht</span>
+                                                    <?php elseif ($g['calculated_free'] !== null): ?>
+                                                        <span class="badge badge-green"><?= (int)$g['calculated_free'] ?> frei <?= $g['is_overridden'] ? '(Override)' : '(Auto)' ?></span>
+                                                    <?php else: ?>
+                                                        <span class="badge badge-gray">Unbegrenzt</span>
+                                                    <?php endif; ?>
+                                                </div>
+                                            </div>
                                         </td>
-                                        <td style="width:130px;">
-                                            <input type="number" min="0" name="groups[<?= $gid ?>][manual_free_override]" value="<?= $g['manual_free_override'] !== null ? (int)$g['manual_free_override'] : '' ?>" placeholder="Automatik">
+                                        <td data-label="Optionen">
+                                            <div class="mcard-val" style="display:flex;flex-direction:column;gap:0.25rem;font-size:0.82rem;">
+                                                <label style="margin:0;font-weight:400;display:flex;align-items:center;gap:0.4rem;cursor:pointer;white-space:nowrap;">
+                                                    <input type="checkbox" name="groups[<?= $gid ?>][show_in_registration]" value="1" <?= $inReg ? 'checked' : '' ?> style="width:auto;">
+                                                    In Anmeldung
+                                                </label>
+                                                <label style="margin:0;font-weight:400;display:flex;align-items:center;gap:0.4rem;cursor:pointer;white-space:nowrap;">
+                                                    <input type="checkbox" name="groups[<?= $gid ?>][show_on_index]" value="1" <?= (int)$g['show_on_index'] === 1 ? 'checked' : '' ?> style="width:auto;">
+                                                    Auf Startseite
+                                                </label>
+                                                <label style="margin:0;font-weight:400;display:flex;align-items:center;gap:0.4rem;cursor:pointer;white-space:nowrap;">
+                                                    <input type="checkbox" name="groups[<?= $gid ?>][is_locked]" value="1" <?= (int)$g['is_locked'] === 1 ? 'checked' : '' ?> style="width:auto;">
+                                                    Voll / gesperrt
+                                                </label>
+                                            </div>
                                         </td>
-                                        <td>
-                                            <?php if (!$inReg): ?>
-                                                <span class="badge badge-gray">Intern (nicht im Formular)</span>
-                                            <?php elseif (!empty($g['has_waiting_queue']) && ($g['raw_free'] ?? 0) > 0): ?>
-                                                <span class="badge badge-orange" title="Nach außen hin weiterhin als ausgebucht angezeigt, bis die Warteliste abgearbeitet ist"><?= (int)$g['raw_free'] ?> frei für WL (Außen: Voll)</span>
-                                            <?php elseif ($g['is_full']): ?>
-                                                <span class="badge badge-red">Ausgebucht</span>
-                                            <?php elseif ($g['calculated_free'] !== null): ?>
-                                                <span class="badge badge-green"><?= (int)$g['calculated_free'] ?> frei <?= $g['is_overridden'] ? '(Override)' : '(Auto)' ?></span>
-                                            <?php else: ?>
-                                                <span class="badge badge-gray">Unbegrenzt</span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td style="text-align:center;">
-                                            <input type="checkbox" name="groups[<?= $gid ?>][show_in_registration]" value="1" <?= $inReg ? 'checked' : '' ?>>
-                                        </td>
-                                        <td style="text-align:center;">
-                                            <input type="checkbox" name="groups[<?= $gid ?>][show_on_index]" value="1" <?= (int)$g['show_on_index'] === 1 ? 'checked' : '' ?>>
-                                        </td>
-                                        <td style="text-align:center;">
-                                            <input type="checkbox" name="groups[<?= $gid ?>][is_locked]" value="1" <?= (int)$g['is_locked'] === 1 ? 'checked' : '' ?>>
-                                        </td>
-                                        <td>
+                                        <td data-label="Löschen" style="text-align:center;">
                                             <?php if ((int)$g['total_count'] === 0): ?>
                                                 <button type="submit" name="sub_action" value="delete_group" onclick="document.getElementById('del_gid').value='<?= $gid ?>';return confirm('Gruppe löschen?');" class="btn btn-danger btn-sm">✕</button>
                                             <?php else: ?>

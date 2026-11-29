@@ -553,9 +553,6 @@ ob_start();
             <button type="submit" class="btn btn-primary" style="font-size:1.05rem;padding:0.75rem 1.75rem;">
                 ✅ <?= e(I18n::t('reg.submit_btn')) ?>
             </button>
-            <a href="index.php" class="btn btn-secondary" style="margin-left:0.75rem;">
-                <?= e(I18n::t('nav.home')) ?>
-            </a>
         </div>
     </form>
 <?php endif; ?>

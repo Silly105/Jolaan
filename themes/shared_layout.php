@@ -102,7 +102,7 @@ $bannerImage = $bannerImage ?? '';
 
     <footer class="site-footer">
         <div class="container footer-inner">
-            <span class="footer-credit">&copy; 2026 J. Gerhard &middot; <?= e(\App\Core\Version::LICENSE) ?></span>
+            <a href="https://github.com/Silly105/Jolaan/" target="_blank" rel="noopener" class="footer-credit">Jonas' LARP Anmeldung</a>
             <span class="footer-links">
                 <?php if ($privacyUrl !== ''): ?>
                     <a href="<?= e($privacyUrl) ?>"><?= e(I18n::t('nav.privacy')) ?></a>

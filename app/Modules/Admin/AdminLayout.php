@@ -353,8 +353,8 @@ class AdminLayout
                     box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08);
                 }
                 .sort-input {
-                    min-width: 95px;
-                    width: 95px !important;
+                    min-width: 64px;
+                    width: 68px !important;
                 }
                 /* Copy Input Wrapper (1-Klick Kopieren Symbol im Textfeld) */
                 .copy-input-wrap {
@@ -427,6 +427,84 @@ class AdminLayout
                     body { flex-direction: column; }
                     .sidebar { width: 100%; }
                     .grid-2, .grid-3 { grid-template-columns: 1fr; }
+                    .topbar { padding: 0.8rem 1.1rem; flex-wrap: wrap; }
+                    .content-wrap { padding: 1rem; }
+                    .card-body { padding: 1rem; }
+                }
+                @media (max-width: 820px) {
+                    .table-responsive { overflow-x: visible; }
+                    table.mobile-cards-table,
+                    table.mobile-cards-table tbody {
+                        display: block;
+                        width: 100%;
+                    }
+                    table.mobile-cards-table thead {
+                        display: none;
+                    }
+                    table.mobile-cards-table tr {
+                        display: block;
+                        background: #ffffff;
+                        border: 1px solid #cbd5e1;
+                        border-radius: 8px;
+                        padding: 0.55rem 0.85rem;
+                        margin-bottom: 0.85rem;
+                        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+                    }
+                    table.mobile-cards-table tr:last-child {
+                        margin-bottom: 0;
+                    }
+                    table.mobile-cards-table tr:hover td {
+                        background: transparent;
+                    }
+                    table.mobile-cards-table td {
+                        display: flex !important;
+                        flex-wrap: wrap;
+                        align-items: center;
+                        justify-content: space-between;
+                        gap: 0.35rem 0.75rem;
+                        width: 100% !important;
+                        max-width: none !important;
+                        min-width: 0 !important;
+                        padding: 0.45rem 0 !important;
+                        border-bottom: 1px solid #f1f5f9;
+                        text-align: left !important;
+                        white-space: normal !important;
+                    }
+                    table.mobile-cards-table td:last-child {
+                        border-bottom: none;
+                        padding-top: 0.6rem !important;
+                    }
+                    table.mobile-cards-table td[data-label]::before {
+                        content: attr(data-label);
+                        font-weight: 600;
+                        font-size: 0.78rem;
+                        color: #64748b;
+                        flex: 0 0 118px;
+                    }
+                    table.mobile-cards-table td.mcard-head {
+                        background: #f8fafc !important;
+                        margin: -0.55rem -0.85rem 0.3rem;
+                        padding: 0.6rem 0.85rem !important;
+                        border-bottom: 1px solid #e2e8f0;
+                        border-radius: 7px 7px 0 0;
+                        font-size: 0.96rem;
+                        width: calc(100% + 1.7rem) !important;
+                    }
+                    table.mobile-cards-table td.mcard-head::before,
+                    table.mobile-cards-table td.mcard-actions::before {
+                        display: none;
+                    }
+                    table.mobile-cards-table td.mcard-actions {
+                        justify-content: flex-start;
+                    }
+                    table.mobile-cards-table td > input[type="text"],
+                    table.mobile-cards-table td > input[type="email"],
+                    table.mobile-cards-table td > input[type="number"],
+                    table.mobile-cards-table td > input[type="password"],
+                    table.mobile-cards-table td > select,
+                    table.mobile-cards-table td > .mcard-val {
+                        flex: 1 1 165px;
+                    }
                 }
             </style>
         </head>
@@ -504,8 +582,8 @@ class AdminLayout
                         <a href="admin.php?module=profile" style="color:#93c5fd;margin-right:0.75rem;">Passwort & 2FA</a>
                         <a href="admin.php?action=logout">Abmelden</a>
                     </div>
-                    <div style="margin-top:0.55rem;font-size:0.7rem;opacity:0.55;">
-                        <?= e(Version::COPYRIGHT) ?> &middot; <?= e(Version::LICENSE) ?>
+                    <div style="margin-top:0.55rem;font-size:0.7rem;opacity:0.36;">
+                        <a href="https://github.com/Silly105/Jolaan/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">Jonas' LARP Anmeldung</a>
                     </div>
                 </div>
             </aside>
