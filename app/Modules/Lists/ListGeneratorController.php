@@ -429,7 +429,7 @@ class ListGeneratorController
                     </div>
 
                     <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;justify-content:space-between;">
-                        <div>
+                        <div style="display:flex;flex-wrap:wrap;gap:0.55rem;align-items:center;">
                             <button type="submit" class="btn btn-primary">🔍 Liste aktualisieren</button>
                             <a href="<?= e($printUrl) ?>" target="_blank" class="btn btn-secondary">🖨️ Druckansicht öffnen</a>
                             <a href="<?= e($csvUrl) ?>" class="btn btn-secondary">📥 Als CSV (Excel) exportieren</a>
@@ -474,7 +474,7 @@ class ListGeneratorController
         <div class="card">
             <div class="card-header">
                 <h2>Ergebnis: <?= e($activeViewName) ?> (<?= count($filteredRegs) ?> Teilnehmer)</h2>
-                <div>
+                <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
                     <a href="<?= e($printUrl) ?>" target="_blank" class="btn btn-secondary btn-sm">🖨️ Druckansicht</a>
                     <a href="<?= e($csvUrl) ?>" class="btn btn-secondary btn-sm">📥 CSV-Export</a>
                 </div>

@@ -222,7 +222,7 @@ class GdprController
                         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
                             <h3 style="margin:0;font-size:1.05rem;">Gefundene Anmeldungen für „<?= e($searchQuery) ?>“: <?= count($foundRecords) ?></h3>
                             <?php if (!empty($foundRecords)): ?>
-                                <div style="display:flex;gap:0.5rem;">
+                                <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
                                     <a href="admin.php?module=gdpr&q=<?= urlencode($searchQuery) ?>&export=print" target="_blank" class="btn btn-secondary btn-sm">🖨️ Druckbericht / PDF-Ansicht</a>
                                     <a href="admin.php?module=gdpr&q=<?= urlencode($searchQuery) ?>&export=json" class="btn btn-secondary btn-sm">📥 JSON-Datenexport</a>
                                 </div>
@@ -258,8 +258,8 @@ class GdprController
                                 <input type="hidden" name="target_email" value="<?= e($delEmail) ?>">
                                 <strong style="color:#991b1b;">Recht auf Löschung (Art. 17 DSGVO)</strong>
                                 <p style="margin:0.35rem 0;font-size:0.88rem;">Um alle gespeicherten Anmeldungen zu <code><?= e($delEmail) ?></code> restlos zu löschen, tippe <strong>LÖSCHEN</strong> ein</p>
-                                <div style="display:flex;gap:0.5rem;max-width:360px;">
-                                    <input type="text" name="confirm_word" placeholder="LÖSCHEN" required>
+                                <div style="display:flex;flex-wrap:wrap;gap:0.5rem;max-width:360px;">
+                                    <input type="text" name="confirm_word" placeholder="LÖSCHEN" style="flex:1 1 160px;" required>
                                     <button type="submit" class="btn btn-danger btn-sm">Endgültig löschen</button>
                                 </div>
                             </form>
@@ -278,7 +278,7 @@ class GdprController
                 <p style="margin-top:0;color:#475569;font-size:0.9rem;">
                     Alle unter <strong>„Abfragefelder“</strong> als <strong>„Sensible Daten (Nach Con per 1-Klick löschen)“</strong> gekennzeichneten Felder (z. B. Allergien, Krankheiten, Phobien, Schwangerschaft) werden mit <code>AES-256-GCM</code> verschlüsselt gespeichert und können hier nach Abschluss der Veranstaltung mit einem Klick geleert werden, während die restliche Abrechnungs-/Teilnehmerliste sowie verschlüsselte Kontaktdaten (E-Mail, Telefon) erhalten bleiben.
                 </p>
-                <table class="data-table">
+                <table class="data-table mobile-cards-table">
                     <thead>
                         <tr>
                             <th>Veranstaltung</th>
@@ -295,25 +295,29 @@ class GdprController
                             $cnt = (int)$ev['sensitive_values_count'];
                         ?>
                             <tr>
-                                <td><strong><?= e($ev['title']) ?></strong></td>
-                                <td><?= e(format_date($ev['start_date'])) ?> – <?= e(format_date($ev['end_date'])) ?></td>
-                                <td>
-                                    <?php if (!empty($fNames)): ?>
-                                        <?php foreach ($fNames as $fn): ?>
-                                            <span class="badge badge-amber" style="margin-right:0.25rem;">🔒 <?= e($fn) ?></span>
-                                        <?php endforeach; ?>
-                                    <?php else: ?>
-                                        <span style="color:#94a3b8;">Keine sensiblen Felder definiert</span>
-                                    <?php endif; ?>
+                                <td class="mcard-head"><strong><?= e($ev['title']) ?></strong></td>
+                                <td data-label="Zeitraum"><span class="mcard-val"><?= e(format_date($ev['start_date'])) ?> – <?= e(format_date($ev['end_date'])) ?></span></td>
+                                <td data-label="Sensible Felder">
+                                    <div class="mcard-val" style="display:flex;flex-wrap:wrap;gap:0.25rem;">
+                                        <?php if (!empty($fNames)): ?>
+                                            <?php foreach ($fNames as $fn): ?>
+                                                <span class="badge badge-amber">🔒 <?= e($fn) ?></span>
+                                            <?php endforeach; ?>
+                                        <?php else: ?>
+                                            <span style="color:#94a3b8;">Keine sensiblen Felder definiert</span>
+                                        <?php endif; ?>
+                                    </div>
                                 </td>
-                                <td>
-                                    <?php if ($cnt > 0): ?>
-                                        <span class="badge badge-red"><?= $cnt ?> verschlüsselte Einträge vorhanden</span>
-                                    <?php else: ?>
-                                        <span class="badge badge-green">0 (Bereinigt / Leer)</span>
-                                    <?php endif; ?>
+                                <td data-label="Einträge">
+                                    <div class="mcard-val">
+                                        <?php if ($cnt > 0): ?>
+                                            <span class="badge badge-red"><?= $cnt ?> verschlüsselte Einträge vorhanden</span>
+                                        <?php else: ?>
+                                            <span class="badge badge-green">0 (Bereinigt / Leer)</span>
+                                        <?php endif; ?>
+                                    </div>
                                 </td>
-                                <td>
+                                <td class="mcard-actions">
                                     <?php if ($cnt > 0): ?>
                                         <form method="post" action="admin.php?module=gdpr" onsubmit="return confirm('Alle sensiblen Daten (Allergien, Krankheiten etc.) für „<?= e($ev['title']) ?>“ jetzt unwiderruflich leeren?');" style="margin:0;">
                                             <?= Auth::csrfField() ?>

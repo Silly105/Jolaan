@@ -396,8 +396,8 @@ class SettingsController
                     <input type="hidden" name="sub_action" value="send_test_mail">
                     <div class="form-group" style="max-width:540px;margin-bottom:0;">
                         <label for="test_mail_to">Empfänger-E-Mail-Adresse für die Testmail</label>
-                        <div style="display:flex;gap:0.6rem;">
-                            <input type="email" id="test_mail_to" name="test_mail_to" value="<?= e(Auth::user()['email'] ?? '') ?>" placeholder="deine-adresse@beispiel.de" required>
+                        <div style="display:flex;flex-wrap:wrap;gap:0.6rem;">
+                            <input type="email" id="test_mail_to" name="test_mail_to" value="<?= e(Auth::user()['email'] ?? '') ?>" placeholder="deine-adresse@beispiel.de" style="flex:1 1 220px;" required>
                             <button type="submit" class="btn btn-secondary" style="white-space:nowrap;">✉️ Test-E-Mail jetzt senden</button>
                         </div>
                     </div>
@@ -425,8 +425,8 @@ class SettingsController
                     <input type="hidden" name="sub_action" value="move_secret_key">
                     <div class="form-group" style="max-width:680px;">
                         <label for="custom_key_path">Neuer absoluter Serverpfad für die Schlüsseldatei</label>
-                        <div style="display:flex;gap:0.6rem;">
-                            <input type="text" id="custom_key_path" name="custom_key_path" value="<?= e($currentKeyPath) ?>" placeholder="<?= e($suggestedOutsidePath) ?>" required>
+                        <div style="display:flex;flex-wrap:wrap;gap:0.6rem;">
+                            <input type="text" id="custom_key_path" name="custom_key_path" value="<?= e($currentKeyPath) ?>" placeholder="<?= e($suggestedOutsidePath) ?>" style="flex:1 1 260px;" required>
                             <button type="submit" class="btn btn-secondary" style="white-space:nowrap;">📦 Schlüsseldatei verschieben</button>
                         </div>
                         <div class="help-text">Das System prüft vor dem Umstellen automatisch, ob der neue Pfad beschreibbar und lesbar ist.</div>
@@ -530,13 +530,13 @@ class SettingsController
             $subAction = (string)($_POST['sub_action'] ?? '');
 
             if ($subAction === 'create_user') {
-                $email = trim((string)($_POST['new_user_email'] ?? ''));
-                $name  = trim((string)($_POST['new_user_name'] ?? ''));
-                $role  = ($_POST['new_user_role'] ?? 'orga') === 'admin' ? 'admin' : 'orga';
-                $pass  = (string)($_POST['new_user_initial_password'] ?? '');
+                $email = trim((string)($_POST['create_staff_contact'] ?? ''));
+                $name  = trim((string)($_POST['create_staff_displayname'] ?? ''));
+                $role  = ($_POST['create_staff_role'] ?? 'orga') === 'admin' ? 'admin' : 'orga';
+                $pass  = (string)($_POST['create_staff_secret'] ?? '');
 
-                if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($pass) < 8) {
-                    $_SESSION['flash_error'] = 'Bitte gib eine gültige E-Mail-Adresse und ein Passwort mit mindestens 8 Zeichen an.';
+                if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($pass) < 8) {
+                    $_SESSION['flash_error'] = 'Bitte gib Namen, eine gültige E-Mail-Adresse und ein Passwort mit mindestens 8 Zeichen an.';
                 } else {
                     try {
                         Database::query(
@@ -550,11 +550,11 @@ class SettingsController
                 }
             } elseif ($subAction === 'update_user') {
                 $uid   = (int)($_POST['user_id'] ?? 0);
-                $name  = trim((string)($_POST['name'] ?? ''));
-                $email = trim((string)($_POST['email'] ?? ''));
+                $name  = trim((string)($_POST['staff_name'] ?? ''));
+                $email = trim((string)($_POST['staff_contact'] ?? ''));
                 $role  = ($_POST['role'] ?? 'orga') === 'admin' ? 'admin' : 'orga';
                 $act   = isset($_POST['is_active']) ? 1 : 0;
-                $newPw = trim((string)($_POST['reset_user_password'] ?? ''));
+                $newPw = trim((string)($_POST['staff_secret_override'] ?? ''));
 
                 $currentUser = Auth::user();
                 if ($currentUser && $uid === (int)$currentUser['id']) {
@@ -653,7 +653,7 @@ class SettingsController
                     </form>
                 <?php endforeach; ?>
 
-                <table class="data-table users-table">
+                <table class="data-table users-table mobile-cards-table">
                     <thead>
                         <tr>
                             <th>Name</th>
@@ -671,37 +671,48 @@ class SettingsController
                             $fRef = 'uform_' . $uid;
                         ?>
                             <tr>
-                                <td style="min-width:135px;">
-                                    <div style="display:flex;align-items:center;gap:0.35rem;">
-                                        <input type="text" form="<?= $fRef ?>" name="name" value="<?= e($u['name']) ?>" required>
+                                <td data-label="Name" style="min-width:135px;">
+                                    <div class="mcard-val" style="display:flex;align-items:center;gap:0.35rem;">
+                                        <input type="text" form="<?= $fRef ?>" name="staff_name" value="<?= e($u['name']) ?>" autocomplete="off" data-lpignore="true" data-1p-ignore="true" required>
                                         <?php if ($uid === $meId): ?>
                                             <span class="badge badge-blue" title="Dein aktuell angemeldetes Konto">Du</span>
                                         <?php endif; ?>
                                     </div>
                                 </td>
-                                <td style="min-width:175px;">
-                                    <input type="email" form="<?= $fRef ?>" name="email" value="<?= e($u['email']) ?>" required>
+                                <td data-label="E-Mail" style="min-width:175px;">
+                                    <input type="email" form="<?= $fRef ?>" name="staff_contact" value="<?= e($u['email']) ?>" autocomplete="off" data-lpignore="true" data-1p-ignore="true" required>
                                 </td>
-                                <td style="min-width:120px;">
+                                <td data-label="Rolle" style="min-width:120px;">
                                     <select form="<?= $fRef ?>" name="role" <?= $uid === $meId ? 'disabled' : '' ?>>
                                         <option value="admin" <?= $u['role'] === 'admin' ? 'selected' : '' ?>>Administrator</option>
                                         <option value="orga" <?= $u['role'] === 'orga' ? 'selected' : '' ?>>SL</option>
                                     </select>
                                 </td>
-                                <td style="white-space:nowrap;">
-                                    <?php if ((int)($u['totp_enabled'] ?? 0) === 1): ?>
-                                        <span class="badge badge-green" title="Geschützt durch TOTP + persönliche Notfallcodes">2FA aktiv</span>
-                                    <?php else: ?>
-                                        <span class="badge badge-gray">Aus</span>
-                                    <?php endif; ?>
+                                <td data-label="2FA" style="white-space:nowrap;">
+                                    <span class="mcard-val">
+                                        <?php if ((int)($u['totp_enabled'] ?? 0) === 1): ?>
+                                            <span class="badge badge-green" title="Geschützt durch TOTP + persönliche Notfallcodes">2FA aktiv</span>
+                                        <?php else: ?>
+                                            <span class="badge badge-gray">Aus</span>
+                                        <?php endif; ?>
+                                    </span>
                                 </td>
-                                <td style="text-align:center;">
+                                <td data-label="Aktiv" style="text-align:center;">
                                     <input type="checkbox" form="<?= $fRef ?>" name="is_active" value="1" <?= (int)$u['is_active'] === 1 ? 'checked' : '' ?> <?= $uid === $meId ? 'disabled' : '' ?> style="width:auto;">
                                 </td>
-                                <td style="min-width:145px;">
-                                    <input type="password" form="<?= $fRef ?>" name="reset_user_password" placeholder="Leer = unverändert" minlength="8" autocomplete="new-password">
+                                <td data-label="Passwort" style="min-width:145px;">
+                                    <input type="text"
+                                           form="<?= $fRef ?>"
+                                           name="staff_secret_override"
+                                           placeholder="Leer = unverändert"
+                                           minlength="8"
+                                           autocomplete="off"
+                                           data-lpignore="true"
+                                           data-1p-ignore="true"
+                                           readonly
+                                           onfocus="this.removeAttribute('readonly');this.type='password';">
                                 </td>
-                                <td>
+                                <td class="mcard-actions">
                                     <div class="user-row-actions">
                                         <button type="submit" form="<?= $fRef ?>" name="sub_action" value="update_user" class="btn btn-primary btn-sm">💾 Speichern</button>
                                         <?php if ($uid !== $meId): ?>
@@ -728,34 +739,31 @@ class SettingsController
         <div class="card">
             <div class="card-header"><h2>Neuen Backend-Benutzer anlegen</h2></div>
             <div class="card-body">
-                <form method="post" action="admin.php?module=users" autocomplete="off">
+                <form method="post" action="admin.php?module=users" autocomplete="off" onsubmit="const p=document.getElementById('create_staff_secret');if(p){p.removeAttribute('readonly');p.type='password';}">
                     <?= Auth::csrfField() ?>
                     <input type="hidden" name="sub_action" value="create_user">
-                    <!-- Versteckte Dummy-Felder verhindern unerwünschtes Browser-Autofill des eigenen Admin-Logins -->
-                    <input type="text" name="prevent_autofill_user" style="display:none;" tabindex="-1" autocomplete="username">
-                    <input type="password" name="prevent_autofill_pass" style="display:none;" tabindex="-1" autocomplete="current-password">
 
                     <div class="grid-2">
                         <div class="form-group">
-                            <label for="new_user_name">Name*</label>
-                            <input type="text" id="new_user_name" name="new_user_name" autocomplete="off" required>
+                            <label for="create_staff_displayname">Name*</label>
+                            <input type="text" id="create_staff_displayname" name="create_staff_displayname" autocomplete="off" data-lpignore="true" data-1p-ignore="true" required>
                         </div>
                         <div class="form-group">
-                            <label for="new_user_email">E-Mail-Adresse*</label>
-                            <input type="email" id="new_user_email" name="new_user_email" autocomplete="off" required>
+                            <label for="create_staff_contact">E-Mail-Adresse*</label>
+                            <input type="email" id="create_staff_contact" name="create_staff_contact" autocomplete="off" data-lpignore="true" data-1p-ignore="true" readonly onfocus="this.removeAttribute('readonly');" required>
                         </div>
                     </div>
                     <div class="grid-2">
                         <div class="form-group">
-                            <label for="new_user_role">Rolle*</label>
-                            <select id="new_user_role" name="new_user_role">
+                            <label for="create_staff_role">Rolle*</label>
+                            <select id="create_staff_role" name="create_staff_role">
                                 <option value="orga">SL (Teilnehmer & Listen verwalten)</option>
                                 <option value="admin">Administrator (Vollzugriff)</option>
                             </select>
                         </div>
                         <div class="form-group">
-                            <label for="new_user_initial_password">Initiales Passwort (mindestens 8 Zeichen)*</label>
-                            <input type="password" id="new_user_initial_password" name="new_user_initial_password" minlength="8" autocomplete="new-password" required>
+                            <label for="create_staff_secret">Initiales Passwort (mindestens 8 Zeichen)*</label>
+                            <input type="text" id="create_staff_secret" name="create_staff_secret" placeholder="Mindestens 8 Zeichen" minlength="8" autocomplete="off" data-lpignore="true" data-1p-ignore="true" readonly onfocus="this.removeAttribute('readonly');this.type='password';" required>
                         </div>
                     </div>
                     <button type="submit" class="btn btn-secondary">➕ Benutzer anlegen</button>

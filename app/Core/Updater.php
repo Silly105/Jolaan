@@ -61,6 +61,12 @@ class Updater
      */
     private static function migrateTo(string $version): void
     {
-        // Ausgangsbasis Version 1.0.0 – zukünftige Schema-Migrationen werden hier ergänzt.
+        if ($version === '1.0.2') {
+            $tGroups = Database::table('event_groups');
+            Database::query("UPDATE {$tGroups} SET name_de = 'SC' WHERE event_id IS NULL AND name_de = 'SC (Spielercharakter)'");
+            Database::query("UPDATE {$tGroups} SET name_en = 'PC' WHERE event_id IS NULL AND name_en = 'PC (Player Character)'");
+            Database::query("UPDATE {$tGroups} SET name_de = 'NSC' WHERE event_id IS NULL AND name_de = 'NSC (Nichtspielercharakter)'");
+            Database::query("UPDATE {$tGroups} SET name_en = 'NPC' WHERE event_id IS NULL AND name_en = 'NPC (Non-Player Character)'");
+        }
     }
 }

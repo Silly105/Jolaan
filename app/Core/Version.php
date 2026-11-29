@@ -5,7 +5,7 @@ namespace App\Core;
 
 class Version
 {
-    public const CURRENT   = '1.0.1';
+    public const CURRENT   = '1.0.2';
     public const COPYRIGHT = '(C) 2026 J. Gerhard';
     public const LICENSE   = 'GPL-3.0';
 
@@ -34,6 +34,17 @@ class Version
                 'changes' => [
                     'Unter „Benutzer & Rollen“ können bestehende Konten nun vollständig bearbeitet (inkl. Name & E-Mail-Adresse) sowie gelöscht werden',
                     'Frontend-Footer verschlankt: Dezenter Lizenz- und Urhebervermerk links unten statt doppelter Namenszeile',
+                ],
+            ],
+            '1.0.2' => [
+                'date'    => '2026-11-29',
+                'title'   => 'Mobile Karten-Ansicht im Backend, kompakte Platz-Tabelle, Button-Layout & Passwort-Autofill-Schutz',
+                'changes' => [
+                    'Automatische mobile Karten-Ansicht für breite Backend-Tabellen (Veranstaltungsübersicht, Anmeldeverwaltung, Verfügbare Plätze, DSGVO-Center und Benutzer & Rollen)',
+                    'Kompaktes 7-Spalten-Layout auf der Seite „Verfügbare Plätze“ ohne horizontales Scrollen sowie verkürzte Gruppen-Vorlage (SC/PC & NSC/NPC)',
+                    'Mobiler CSS-Fix für mehrzeilig umbrechende Aktions-Buttons im Anmeldeformular und Backend',
+                    'Browser-Autofill-Schutz für Passwort-Felder in der Benutzerverwaltung ergänzt, damit keine eigenen Login-Daten vorgeschlagen werden',
+                    'Dezenter Projekt-Link im Footer sowie Versandsperre für reservierte .invalid-Testadressen im Mailer ergänzt',
                 ],
             ],
         ];

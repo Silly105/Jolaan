@@ -344,8 +344,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $allChecksOk) {
             $existingGroupCount = (int)$pdo->query("SELECT COUNT(*) FROM `{$prefix}event_groups` WHERE event_id IS NULL")->fetchColumn();
             if ($existingGroupCount === 0) {
                 $defaultGroups = [
-                    ['SC (Spielercharakter)', 'PC (Player Character)', 60, 1, 1, 10],
-                    ['NSC (Nichtspielercharakter)', 'NPC (Non-Player Character)', 30, 1, 1, 20],
+                    ['SC', 'PC', 60, 1, 1, 10],
+                    ['NSC', 'NPC', 30, 1, 1, 20],
                     ['Team / Orga / Helfer', 'Staff / Crew', 0, 0, 1, 30],
                     ['Absagen', 'Cancellations', 0, 0, 0, 90],
                 ];
@@ -620,10 +620,10 @@ $themesGrouped = Theme::availableThemesGrouped();
                 <p>Alle Datenbanktabellen, der Verschlüsselungsschlüssel (<code>storage/config/secret.key</code>) sowie die Standard-Vorlagen (Teilnehmergruppen SC/NSC/Team/Absagen, Formularfelder und Auswertungslisten) wurden eingerichtet.</p>
                 <p><strong>Wichtiger Tipp für dein Backup:</strong> Sichere dir bei Gelegenheit eine Kopie der Datei <code>storage/config/secret.key</code> an einem sicheren Ort – sie wird benötigt, um verschlüsselte Teilnehmerdaten zu lesen.</p>
                 <p>Dieser Setup-Assistent ist ab sofort automatisch gesperrt.</p>
-                <p style="margin-top:1.5rem;">
+                <div style="margin-top:1.5rem;display:flex;flex-wrap:wrap;gap:0.85rem;align-items:center;">
                     <a href="admin.php" class="btn">Jetzt im Orga-Backend anmelden &rarr;</a>
-                    <a href="index.php" style="margin-left:1rem;color:#255E00;font-weight:600;">Zur öffentlichen Startseite</a>
-                </p>
+                    <a href="index.php" style="color:#255E00;font-weight:600;">Zur öffentlichen Startseite</a>
+                </div>
             </div>
         <?php else: ?>
             <?php if (!empty($errors)): ?>

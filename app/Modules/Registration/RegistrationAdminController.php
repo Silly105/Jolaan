@@ -451,7 +451,7 @@ class RegistrationAdminController
                         <?php if (empty($groupRegs)): ?>
                             <p style="margin:0;color:#64748b;font-size:0.9rem;">Noch keine bestätigten Anmeldungen in dieser Gruppe.</p>
                         <?php else: ?>
-                            <table class="data-table">
+                            <table class="data-table mobile-cards-table">
                                 <thead>
                                     <tr>
                                         <th>Name</th>
@@ -471,41 +471,45 @@ class RegistrationAdminController
                                         $searchHaystack = mb_strtolower($r['last_name'] . ' ' . $r['first_name'] . ' ' . $r['first_name'] . ' ' . $r['last_name'] . ' ' . $r['email'], 'UTF-8');
                                     ?>
                                         <tr class="reg-search-row" data-search="<?= e($searchHaystack) ?>">
-                                            <td>
+                                            <td class="mcard-head">
                                                 <a href="admin.php?module=registrations&event_id=<?= $eventId ?>&action=edit&id=<?= $rid ?>" style="font-weight:600;color:var(--adm-accent);">
                                                     <?= e($r['last_name'] . ', ' . $r['first_name']) ?>
                                                 </a>
                                             </td>
-                                            <td><?= e($r['email']) ?></td>
-                                            <td>
-                                                <?php if ($r['age_at_event'] !== null): ?>
-                                                    <?= (int)$r['age_at_event'] ?> J.
-                                                    <?php if ($r['is_under18']): ?>
-                                                        <span class="badge badge-red">U18</span>
+                                            <td data-label="E-Mail"><span class="mcard-val" style="word-break:break-all;"><?= e($r['email']) ?></span></td>
+                                            <td data-label="Alter">
+                                                <span class="mcard-val">
+                                                    <?php if ($r['age_at_event'] !== null): ?>
+                                                        <?= (int)$r['age_at_event'] ?> J.
+                                                        <?php if ($r['is_under18']): ?>
+                                                            <span class="badge badge-red">U18</span>
+                                                        <?php endif; ?>
+                                                    <?php else: ?>
+                                                        —
                                                     <?php endif; ?>
-                                                <?php else: ?>
-                                                    —
-                                                <?php endif; ?>
+                                                </span>
                                             </td>
-                                            <td style="text-align:center;">
-                                                <input type="checkbox" name="pay[<?= $rid ?>][is_orga_confirmed]" value="1" <?= (int)$r['is_orga_confirmed'] === 1 ? 'checked' : '' ?>>
+                                            <td data-label="Orga bestätigt" style="text-align:center;">
+                                                <input type="checkbox" name="pay[<?= $rid ?>][is_orga_confirmed]" value="1" <?= (int)$r['is_orga_confirmed'] === 1 ? 'checked' : '' ?> style="width:auto;">
                                             </td>
-                                            <td>
-                                                <input type="text" name="pay[<?= $rid ?>][amount_paid]" value="<?= number_format((float)$r['amount_paid'], 2, ',', '') ?>" style="text-align:right;">
+                                            <td data-label="Bezahlt (€)">
+                                                <input type="text" name="pay[<?= $rid ?>][amount_paid]" value="<?= number_format((float)$r['amount_paid'], 2, ',', '') ?>" style="text-align:right;max-width:130px;">
                                             </td>
-                                            <td style="text-align:center;">
-                                                <input type="checkbox" name="pay[<?= $rid ?>][is_fully_paid]" value="1" <?= $fullPaid ? 'checked' : '' ?>>
+                                            <td data-label="Voll bezahlt" style="text-align:center;">
+                                                <input type="checkbox" name="pay[<?= $rid ?>][is_fully_paid]" value="1" <?= $fullPaid ? 'checked' : '' ?> style="width:auto;">
                                             </td>
-                                            <td>
-                                                <?php if ($fullPaid): ?>
-                                                    <span class="badge badge-green">✔ Voll bezahlt</span>
-                                                <?php elseif ((float)$r['amount_paid'] > 0): ?>
-                                                    <span class="badge badge-amber">Teilzahlung (offen)</span>
-                                                <?php else: ?>
-                                                    <span class="badge badge-red">Offen</span>
-                                                <?php endif; ?>
+                                            <td data-label="Status">
+                                                <span class="mcard-val">
+                                                    <?php if ($fullPaid): ?>
+                                                        <span class="badge badge-green">✔ Voll bezahlt</span>
+                                                    <?php elseif ((float)$r['amount_paid'] > 0): ?>
+                                                        <span class="badge badge-amber">Teilzahlung (offen)</span>
+                                                    <?php else: ?>
+                                                        <span class="badge badge-red">Offen</span>
+                                                    <?php endif; ?>
+                                                </span>
                                             </td>
-                                            <td style="white-space:nowrap;">
+                                            <td class="mcard-actions" style="white-space:nowrap;">
                                                 <a href="admin.php?module=registrations&event_id=<?= $eventId ?>&action=edit&id=<?= $rid ?>" class="btn btn-secondary btn-sm">✏️ Öffnen & Mails</a>
                                             </td>
                                         </tr>
@@ -525,7 +529,7 @@ class RegistrationAdminController
                     <h2 style="color:#92400e;">Noch nicht per E-Mail bestätigt (E-Mail-Bestätigung ausstehend: <?= count($unconfirmedDoi) ?>)</h2>
                 </div>
                 <div class="card-body table-responsive">
-                    <table class="data-table">
+                    <table class="data-table mobile-cards-table">
                         <thead>
                             <tr>
                                 <th>Name</th>
@@ -541,15 +545,15 @@ class RegistrationAdminController
                                 $searchHaystack = mb_strtolower($r['last_name'] . ' ' . $r['first_name'] . ' ' . $r['first_name'] . ' ' . $r['last_name'] . ' ' . $r['email'], 'UTF-8');
                             ?>
                                 <tr class="reg-search-row" data-search="<?= e($searchHaystack) ?>">
-                                    <td>
+                                    <td class="mcard-head">
                                         <a href="admin.php?module=registrations&event_id=<?= $eventId ?>&action=edit&id=<?= $rid ?>" style="font-weight:600;">
                                             <?= e($r['last_name'] . ', ' . $r['first_name']) ?>
                                         </a>
                                     </td>
-                                    <td><?= e($r['email']) ?></td>
-                                    <td><?= e($r['group_name_de'] ?? '') ?></td>
-                                    <td><?= e($r['created_at']) ?></td>
-                                    <td style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+                                    <td data-label="E-Mail"><span class="mcard-val" style="word-break:break-all;"><?= e($r['email']) ?></span></td>
+                                    <td data-label="Gruppe"><span class="mcard-val"><?= e($r['group_name_de'] ?? '') ?></span></td>
+                                    <td data-label="Eingang"><span class="mcard-val"><?= e($r['created_at']) ?></span></td>
+                                    <td class="mcard-actions" style="display:flex;flex-wrap:wrap;gap:0.4rem;">
                                         <form method="post" action="admin.php?module=registrations&event_id=<?= $eventId ?>" style="margin:0;">
                                             <?= Auth::csrfField() ?>
                                             <input type="hidden" name="sub_action" value="send_mail">
@@ -580,7 +584,7 @@ class RegistrationAdminController
                     <h2 style="color:#c2410c;">Wartelisten-Anmeldungen in Reihenfolge der E-Mail-Bestätigung (<?= count($waitlistRegs) ?>)</h2>
                 </div>
                 <div class="card-body table-responsive">
-                    <table class="data-table">
+                    <table class="data-table mobile-cards-table">
                         <thead>
                             <tr>
                                 <th>Wartelisten-Platz</th>
@@ -599,25 +603,27 @@ class RegistrationAdminController
                                 $searchHaystack = mb_strtolower($wr['last_name'] . ' ' . $wr['first_name'] . ' ' . $wr['first_name'] . ' ' . $wr['last_name'] . ' ' . $wr['email'], 'UTF-8');
                             ?>
                                 <tr class="reg-search-row" data-search="<?= e($searchHaystack) ?>">
-                                    <td>
+                                    <td data-label="Platz">
                                         <span class="badge badge-orange" style="font-size:0.86rem;">Platz #<?= (int)$wr['waitlist_rank'] ?></span>
                                     </td>
-                                    <td><strong><?= e($wr['group_name_de'] ?? '') ?></strong></td>
-                                    <td>
-                                        <a href="admin.php?module=registrations&event_id=<?= $eventId ?>&action=edit&id=<?= $rid ?>" style="font-weight:600;">
+                                    <td data-label="Gruppe"><strong class="mcard-val"><?= e($wr['group_name_de'] ?? '') ?></strong></td>
+                                    <td data-label="Name">
+                                        <a href="admin.php?module=registrations&event_id=<?= $eventId ?>&action=edit&id=<?= $rid ?>" class="mcard-val" style="font-weight:600;">
                                             <?= e($wr['last_name'] . ', ' . $wr['first_name']) ?>
                                         </a>
                                     </td>
-                                    <td><?= e($wr['email']) ?></td>
-                                    <td><?= e($wr['confirmed_at'] ?: $wr['created_at']) ?></td>
-                                    <td>
-                                        <?php if ($wConf): ?>
-                                            <span class="badge badge-green">✔ Wartelisten-Mail gesendet</span>
-                                        <?php else: ?>
-                                            <span class="badge badge-amber">Noch unbestätigt</span>
-                                        <?php endif; ?>
+                                    <td data-label="E-Mail"><span class="mcard-val" style="word-break:break-all;"><?= e($wr['email']) ?></span></td>
+                                    <td data-label="Bestätigt am"><span class="mcard-val"><?= e($wr['confirmed_at'] ?: $wr['created_at']) ?></span></td>
+                                    <td data-label="Status">
+                                        <span class="mcard-val">
+                                            <?php if ($wConf): ?>
+                                                <span class="badge badge-green">✔ Wartelisten-Mail gesendet</span>
+                                            <?php else: ?>
+                                                <span class="badge badge-amber">Noch unbestätigt</span>
+                                            <?php endif; ?>
+                                        </span>
                                     </td>
-                                    <td style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+                                    <td class="mcard-actions" style="display:flex;flex-wrap:wrap;gap:0.4rem;">
                                         <form method="post" action="admin.php?module=registrations&event_id=<?= $eventId ?>" style="margin:0;">
                                             <?= Auth::csrfField() ?>
                                             <input type="hidden" name="sub_action" value="send_mail">
@@ -940,7 +946,7 @@ class RegistrationAdminController
 
         <?php if (!$isNew): ?>
             <div class="card" style="border-color:#fca5a5;">
-                <div class="card-body" style="display:flex;align-items:center;justify-content:space-between;">
+                <div class="card-body" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;justify-content:space-between;">
                     <span>Diese Anmeldung unwiderruflich aus der Datenbank entfernen</span>
                     <form method="post" action="admin.php?module=registrations&event_id=<?= $eventId ?>" onsubmit="return confirm('Anmeldung wirklich löschen?');" style="margin:0;">
                         <?= Auth::csrfField() ?>

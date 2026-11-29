@@ -65,6 +65,10 @@ class Mailer
             self::$lastError = 'Ungültige Empfänger-E-Mail-Adresse.';
             return false;
         }
+        if (str_ends_with(strtolower($cleanTo), '.invalid')) {
+            self::$lastError = 'Test-Adresse (.invalid) – E-Mail-Versand wurde zum Schutz vor Zustellfehlern übersprungen.';
+            return false;
+        }
 
         $rawFrom   = $fromEmail ?: (string)Database::getSetting('mail_from_address', 'noreply@' . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
         $cleanFrom = self::sanitizeHeaderAddress($rawFrom);
