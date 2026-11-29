@@ -1,12 +1,47 @@
-# Modulares LARP-Con-Management-System
+# Jonas LARP Anmeldesystem
 
-Ein eigenständiges, datenschutzfreundliches und leicht zu bedienendes Online-Anmelde- und Verwaltungssystem für LARP-Veranstaltungen (Cons).  
-Entwickelt für den direkten Einsatz auf jedem klassischen Shared-Webhosting (**PHP 8.0+** & **MySQL / MariaDB**) – **100 % ohne externe Bibliotheken, ohne Composer/Kommandozeile und ohne Datenabfluss an Drittanbieter**.
+Eine eigenständige, datenschutzfreundliche und leicht zu bedienende Online-Anmeldung sowie eine Teilnehmerverwaltung für LARP-Veranstaltungen.
+Entwickelt für den direkten Einsatz auf jedem klassischen Shared-Webhosting (**PHP 8.0+** & **MySQL / MariaDB**) – **100 % ohne externe Bibliotheken, ohne komplizierte Technik und ohne Daten bei externen Dienstleistern (Google etc.)**.
 
 ---
 
-## Funktionsübersicht
+## Was das hier kann
+### Die Kurzfassung
+- Eine Online-Anmeldung mit ausfüllbaren Feldern, ähnlich wie z.B. Google Forms.
+- Alle Eingabefelder sind frei anpassbar und decken üblichen Fälle ab. Für die TeilnehmerInnen gibt es nicht viel Unterschied zu bekannten Systemen.
+- Die Anmeldung kann optional zweisprachig auch auf Englisch angeboten werden.
+- Es gibt 14 Themes: Eins für die Übersicht und optional ein anderes für jede Veranstaltung
 
+- Hinter dem Orga-Login: Anleitungen und Hilfen für alle Funktionen, geschrieben für Menschen im Orgastress
+- Teilnehmerverwaltung mit Filtern, Listen, Zahlungseingängen, Anmeldebestätigungen etc.
+- Automatische Anzeige freier Plätze (lässt sich abstellen), Wartelistenverwaltung und Nachrückfunktionen
+- Mailversand direkt aus dem System heraus oder alternativ über einen externen Anbieter (GMX, Gmail, etc...)
+- Mailtexte für Bestätigungen, Zahlungserinnerungen etc. können frei angepasst werden.
+- Rundmailfunktion für Mails an alle
+- Zwei Berechtigungsebenen: Orgas können alles verstellen, SLs sehen nur, was für die Teilnehmerverwaltung nötig ist.
+- Datenschutzfunktionen: Sensible Informationen können nach dem Con mit einem Klick gelöscht werden, ein DSGVO-Datenauszug kann für einen Teilnehmer erstellt werden.
+- Und wenn das alles erstmal eingestellt ist für eine Veranstaltung, können alle Einstellungen bei der nächsten mit einem Klick übernommen werden.
+- GPL-3.0: Kommerzielle und private Nutzung, Veränderung und Weiterentwicklung erlaubt, Weitergabe unter Namensnennung und gleichen Lizenzbedingungen.
+
+---
+
+## About
+### Über mich und diesen Code
+Ich bin Jonas und habe sicher 10 Jahre lang ein Anmeldesystem für eine Conreihe gepflegt und immer weiter ausgebaut, bis es diverse seltsame Sonderfälle abdecken konnte und für den Einsatz rundgeschliffen war. Das System kam für mehrere Conreihen zum Einsatz aber auch in die Jahre. Der Code war veraltet und musste neu. Aber Leben und anderer Zeitvertreib wie ...arbeiten... haben jede Chance gefressen, genug Zeit dafür zu finden. Nun kam aber die KI-Revolution daher und hat eine interessante Option eröffnet: Die Möglichkeit, den alten Code zu analysieren und automatisch auf den Stand der Technik zu bringen. Dies ist das Ergebnis davon: Ein System mit ausgereiften Workflows und Funktionen, das aber von der KI schneller und besser neu aufgesetzt wurde, als ich das je hätte tun können.
+
+### Also nur vibecodeder KI-Slop?
+Ja - und Nein. Während die KI zwar durchaus den Code geschrieben hat, kam das Know-How an welchen Stellen das System wie aussehen muss aus der Erfahrung vieler Orgas, die den Vorgänger durch immer neue Ideen weiter verbessert hatten. Der Code ist außerdem nicht nur durch andere KIs, sondern durchaus von Menschen geprüft - und zuletzt auch genau deshalb hier veröffentlicht: Damit jeder nachsehen kann, was da passiert.
+
+### Warum das Ganze?
+Es gibt sicher auch andere Umsetzungen, aber in meiner Bubble werden sehr viele Anmeldungen über Google Forms abgehandelt. Das hat mehrere Nachteile: 
+- Erstens (und das ist kein kleiner Punkt): Die Daten der Teilnehmer liegen gespeichert auf den Servern von Google. Ob und wie das von Google ausgewertet wird ist nicht klar, aber alles im Google Drive ist im Zweifelsfall nur einen Klick auf das Gemini-Logo davon entfernt zu KI-Trainingsdaten zu werden.
+- Zweitens: Während die Listen der Anmeldung sich ähnlich wie Excel, LibreCalc oder ähnliche Software organisieren lassen, sind manche Filter doch eher umständlich und es braucht eigentlich immer diese eine technisch besonders gute Person in der Orga, welche den ganzen Kram einstellt. Von da aus weiter zu machen und die Adressen in ein Email-Programm oder so zu bekommen ist umständlich und fehleranfällig.
+- Drittens: Wenn man nicht gerade die bestehende Anmeldung für die nächste Con verändert, landet man wieder bei null und fängt für die nächste Con wieder an, alles einzustellen.
+Mir war wichtig, eine All-In-One Lösung für die Teilnehmerverwaltung zu haben, bei der man nicht für den Mailversand oder die Wartelisten Daten aus dem System raus kopieren muss. Zusätzlich gibt es jetzt endlich eine gute Installationsroutine, mit der sich das schnell, einfach und unkompliziert auf jeden anderen Server installieren lässt.
+
+---
+
+## Die volle Featureliste wenn ihr es gern ausführlich haben wollt:
 ### Veranstaltungsorganisation & Online-Anmeldung
 - **1-Klick-Übernahme (Klonen):** Neue Veranstaltungen starten wahlweise aus der globalen Standard-Vorlage oder übernehmen mit einem Klick alle Teilnehmergruppen, Abfragefelder und Auswertungslisten einer früheren Con.
 - **Teilnehmergruppen & automatische Platzberechnung:** Voreingestellt mit *SC*, *NSC*, *Team* und der internen Gruppe *Absagen* (beliebig erweiterbar). Automatische Berechnung freier Plätze auf der Startseite inkl. optionalem manuellem Override.
