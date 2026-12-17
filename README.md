@@ -23,6 +23,8 @@ Entwickelt für den direkten Einsatz auf jedem klassischen Shared-Webhosting (**
 - Und wenn das alles erstmal eingestellt ist für eine Veranstaltung, können alle Einstellungen bei der nächsten mit einem Klick übernommen werden.
 - GPL-3.0: Kommerzielle und private Nutzung, Veränderung und Weiterentwicklung erlaubt, Weitergabe unter Namensnennung und gleichen Lizenzbedingungen.
 
+![Beispieldesigns](docs/designs.png)
+
 ---
 
 ## About
