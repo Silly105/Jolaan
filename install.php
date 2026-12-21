@@ -375,9 +375,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $allChecksOk) {
                     ['h_health', 'heading', 'Verpflegung, Gesundheit & Notfallinfos', 'Dietary, Health & Medical Information', '', '', null, 0, 0, 0, 'none', 110],
                     ['verpflegung', 'select', 'Essgewohnheiten', 'Dietary Preferences', '', '', json_encode(['de' => ['Allesesser', 'Vegetarisch', 'Vegan'], 'en' => ['Omnivore', 'Vegetarian', 'Vegan']], JSON_UNESCAPED_UNICODE), 0, 0, 0, 'none', 120],
                     ['medausbildung', 'select', 'Medizinische Ausbildung', 'Medical Training', '', '', json_encode(['de' => ['Keine', 'Ersthelfer', 'Sanitäter', 'Rettungsassistent / Notfallsanitäter', 'Mediziner / Arzt'], 'en' => ['None', 'First Aider', 'Paramedic / EMT', 'Physician / Doctor']], JSON_UNESCAPED_UNICODE), 0, 0, 0, 'none', 130],
-                    ['allergien', 'textarea', 'Allergien & Unverträglichkeiten', 'Allergies & Intolerances', '', '', null, 0, 1, 0, 'none', 140],
+                    ['allergien', 'textarea', 'Allergien & Unverträglichkeiten', 'Allergies & Intolerances', 'Wird verschlüsselt gespeichert und nach der Veranstaltung gelöscht.', 'Stored encrypted and deleted after the event.', null, 0, 1, 0, 'none', 140],
                     ['krankheiten', 'textarea', 'Wichtige Krankheiten / Medikamente / Phobien', 'Medical Conditions / Medication / Phobias', 'Wird verschlüsselt gespeichert und nach der Veranstaltung gelöscht.', 'Stored encrypted and deleted after the event.', null, 0, 1, 0, 'none', 150],
-                    ['schwanger', 'checkbox', 'Ich bin schwanger', 'I am pregnant', '', '', null, 0, 1, 0, 'none', 160],
+                    ['schwanger', 'checkbox', 'Ich bin schwanger', 'I am pregnant', 'Wird verschlüsselt gespeichert und nach der Veranstaltung gelöscht.', 'Stored encrypted and deleted after the event.', null, 0, 1, 0, 'none', 160],
 
                     ['h_char', 'heading', 'Charakter- & Spielinformationen', 'Character & Game Information', '', '', null, 0, 0, 0, 'none', 170],
                     ['charaktername', 'text', 'Charaktername (für SC) bzw. NSC-Wunschrolle', 'Character Name (for PC) or preferred NPC role', '', '', null, 0, 0, 0, 'none', 180],

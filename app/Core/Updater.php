@@ -64,6 +64,8 @@ class Updater
      */
     private static function migrateTo(string $version): void
     {
+        $pdo = Database::connect();
+
         if ($version === '1.0.2') {
             $tGroups = Database::table('event_groups');
             Database::query("UPDATE {$tGroups} SET name_de = 'SC' WHERE event_id IS NULL AND name_de = 'SC (Spielercharakter)'");
@@ -73,14 +75,37 @@ class Updater
         }
 
         if ($version === '1.0.3') {
-            $tUsers  = Database::table('users');
-            $tEvents = Database::table('events');
+            $tUsers    = Database::table('users');
+            $tEvents   = Database::table('events');
+            $tAttempts = Database::table('login_attempts');
+
+            $pdo->exec("CREATE TABLE IF NOT EXISTS {$tAttempts} (
+                `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                `ip_hash` VARCHAR(64) NOT NULL,
+                `identifier` VARCHAR(190) NOT NULL DEFAULT '',
+                `attempted_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                INDEX `idx_login_attempts_lookup` (`ip_hash`, `attempted_at`),
+                INDEX `idx_login_attempts_ident` (`identifier`, `attempted_at`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
             if (!self::columnExists($tUsers, 'last_totp_slice')) {
                 $pdo->exec("ALTER TABLE {$tUsers} ADD COLUMN `last_totp_slice` BIGINT NULL DEFAULT NULL AFTER `totp_backup_codes`");
             }
             if (!self::columnExists($tEvents, 'count_unconfirmed')) {
                 $pdo->exec("ALTER TABLE {$tEvents} ADD COLUMN `count_unconfirmed` TINYINT(1) NOT NULL DEFAULT 0 AFTER `waitlist_enabled`");
             }
+            if (!self::columnExists($tEvents, 'flyer_file_path')) {
+                $pdo->exec("ALTER TABLE {$tEvents} ADD COLUMN `flyer_file_path` VARCHAR(255) NOT NULL DEFAULT '' AFTER `flyer_url`");
+            }
+
+            $tFields = Database::table('form_fields');
+            Database::query(
+                "UPDATE {$tFields}
+                 SET help_de = 'Wird verschlüsselt gespeichert und nach der Veranstaltung gelöscht.',
+                     help_en = 'Stored encrypted and deleted after the event.'
+                 WHERE event_id IS NULL AND field_key IN ('allergien', 'schwanger') AND (help_de IS NULL OR help_de = '')"
+            );
+
             Crypto::upgradeLegacyKeyFileIfPresent();
             if (is_file(Config::configPath())) {
                 @chmod(Config::configPath(), 0600);
