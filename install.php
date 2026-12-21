@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/app/bootstrap.php';
+send_nocache_noindex_headers();
 
 use App\Core\Auth;
 use App\Core\Config;
@@ -57,8 +58,8 @@ if (is_dir($uploadsDir) && !is_file($uploadsDir . '/.htaccess')) {
 // Systemvoraussetzungen prüfen
 $checks = [
     'php_version' => [
-        'label' => 'PHP-Version >= 8.0 (aktuell: ' . PHP_VERSION . ')',
-        'ok'    => version_compare(PHP_VERSION, '8.0.0', '>='),
+        'label' => 'PHP-Version >= 8.3 (aktuell: ' . PHP_VERSION . ')',
+        'ok'    => version_compare(PHP_VERSION, '8.3.0', '>='),
     ],
     'pdo_mysql' => [
         'label' => 'MySQL / MariaDB Datenbank-Unterstützung (pdo_mysql)',
@@ -151,6 +152,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $allChecksOk) {
                     `totp_secret` VARCHAR(255) NULL DEFAULT NULL,
                     `totp_enabled` TINYINT(1) NOT NULL DEFAULT 0,
                     `totp_backup_codes` TEXT NULL DEFAULT NULL,
+                    `last_totp_slice` BIGINT NULL DEFAULT NULL,
                     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
 
@@ -178,6 +180,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $allChecksOk) {
                     `maps_url` VARCHAR(500) NOT NULL DEFAULT '',
                     `status` ENUM('open', 'locked') NOT NULL DEFAULT 'open',
                     `waitlist_enabled` TINYINT(1) NOT NULL DEFAULT 1,
+                    `count_unconfirmed` TINYINT(1) NOT NULL DEFAULT 0,
                     `unlock_password` VARCHAR(100) NOT NULL DEFAULT '',
                     `is_bilingual` TINYINT(1) NOT NULL DEFAULT 0,
                     `theme` VARCHAR(80) NULL DEFAULT NULL,
@@ -617,8 +620,8 @@ $themesGrouped = Theme::availableThemesGrouped();
         <?php if ($success): ?>
             <div class="alert-ok">
                 <h2 style="margin-top:0;border:none;">Installation erfolgreich abgeschlossen!</h2>
-                <p>Alle Datenbanktabellen, der Verschlüsselungsschlüssel (<code>storage/config/secret.key</code>) sowie die Standard-Vorlagen (Teilnehmergruppen SC/NSC/Team/Absagen, Formularfelder und Auswertungslisten) wurden eingerichtet.</p>
-                <p><strong>Wichtiger Tipp für dein Backup:</strong> Sichere dir bei Gelegenheit eine Kopie der Datei <code>storage/config/secret.key</code> an einem sicheren Ort – sie wird benötigt, um verschlüsselte Teilnehmerdaten zu lesen.</p>
+                <p>Alle Datenbanktabellen, der PHP-geschützte Verschlüsselungsschlüssel (<code>storage/config/secret.key.php</code>) sowie die Standard-Vorlagen (Teilnehmergruppen SC/NSC/Team/Absagen, Formularfelder und Auswertungslisten) wurden eingerichtet.</p>
+                <p><strong>Wichtiger Tipp für dein Backup:</strong> Sichere dir bei Gelegenheit eine Kopie der Datei <code>storage/config/secret.key.php</code> an einem sicheren Ort – sie wird benötigt, um verschlüsselte Teilnehmerdaten zu lesen.</p>
                 <p>Dieser Setup-Assistent ist ab sofort automatisch gesperrt.</p>
                 <div style="margin-top:1.5rem;display:flex;flex-wrap:wrap;gap:0.85rem;align-items:center;">
                     <a href="admin.php" class="btn">Jetzt im Orga-Backend anmelden &rarr;</a>
@@ -750,7 +753,7 @@ $themesGrouped = Theme::availableThemesGrouped();
                 </form>
             <?php else: ?>
                 <div class="alert-err">
-                    Mindestens eine Voraussetzung auf dem Webserver ist noch nicht erfüllt. Bitte aktiviere im Kundenmenü deines Hosters <strong>PHP 8.x</strong> bzw. prüfe die Schreibrechte für den Ordner <code>storage/</code> und lade diese Seite anschließend neu.
+                    Mindestens eine Voraussetzung auf dem Webserver ist noch nicht erfüllt. Bitte aktiviere im Kundenmenü deines Hosters <strong>PHP 8.3+</strong> bzw. prüfe die Schreibrechte für den Ordner <code>storage/</code> und lade diese Seite anschließend neu.
                 </div>
             <?php endif; ?>
         <?php endif; ?>

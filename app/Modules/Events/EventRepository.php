@@ -31,53 +31,68 @@ class EventRepository
 
     /**
      * Lädt die Teilnehmergruppen einer Veranstaltung inkl. automatisch berechneter (oder manuell überschriebener) freier Plätze.
-     * Für die Platzberechnung zählen nur bestätigte reguläre Anmeldungen (is_confirmed = 1 AND is_waitlist = 0).
+     * Standardmäßig zählen nur bestätigte reguläre Anmeldungen (is_confirmed = 1 AND is_waitlist = 0);
+     * ist in der Veranstaltung count_unconfirmed = 1 aktiv, reservieren auch noch unbestätigte reguläre Anmeldungen sofort einen Platz.
      */
     public static function getGroupsWithSeats(?int $eventId): array
     {
         $tGroups = Database::table('event_groups');
         $tRegs   = Database::table('registrations');
+        $tEvents = Database::table('events');
 
         if ($eventId === null) {
             return Database::fetchAll("SELECT * FROM {$tGroups} WHERE event_id IS NULL ORDER BY sort_order ASC, id ASC");
         }
 
         $sql = "SELECT g.*,
+                       COALESCE(e.count_unconfirmed, 0) AS event_count_unconfirmed,
                        (SELECT COUNT(*) FROM {$tRegs} r WHERE r.event_id = g.event_id AND r.group_id = g.id AND r.is_confirmed = 1 AND r.is_waitlist = 0) AS confirmed_count,
+                       (SELECT COUNT(*) FROM {$tRegs} r WHERE r.event_id = g.event_id AND r.group_id = g.id AND r.is_confirmed = 0 AND r.is_waitlist = 0) AS unconfirmed_regular_count,
                        (SELECT COUNT(*) FROM {$tRegs} r WHERE r.event_id = g.event_id AND r.group_id = g.id AND r.is_confirmed = 1 AND r.is_waitlist = 1) AS waitlist_count,
+                       (SELECT COUNT(*) FROM {$tRegs} r WHERE r.event_id = g.event_id AND r.group_id = g.id AND r.is_confirmed = 0 AND r.is_waitlist = 1) AS unconfirmed_waitlist_count,
                        (SELECT COUNT(*) FROM {$tRegs} r WHERE r.event_id = g.event_id AND r.group_id = g.id) AS total_count
                 FROM {$tGroups} g
+                LEFT JOIN {$tEvents} e ON e.id = g.event_id
                 WHERE g.event_id = :eid
                 ORDER BY g.sort_order ASC, g.id ASC";
         $groups = Database::fetchAll($sql, ['eid' => $eventId]);
 
         foreach ($groups as &$g) {
-            $maxSeats  = (int)$g['max_seats'];
-            $confirmed = (int)$g['confirmed_count'];
-            $waitlist  = (int)($g['waitlist_count'] ?? 0);
-            $override  = $g['manual_free_override'];
+            $maxSeats    = (int)$g['max_seats'];
+            $countUnconf = (int)($g['event_count_unconfirmed'] ?? 0) === 1;
+            $confirmed   = (int)$g['confirmed_count'];
+            $unconfReg   = (int)($g['unconfirmed_regular_count'] ?? 0);
+            $waitlist    = (int)($g['waitlist_count'] ?? 0);
+            $unconfWl    = (int)($g['unconfirmed_waitlist_count'] ?? 0);
+            $occupied    = $countUnconf ? ($confirmed + $unconfReg) : $confirmed;
+            $override    = $g['manual_free_override'];
 
             if ($override !== null && $override !== '') {
                 $rawFree = max(0, (int)$override);
                 $isOverridden = true;
             } elseif ($maxSeats > 0) {
-                $rawFree = max(0, $maxSeats - $confirmed);
+                $rawFree = max(0, $maxSeats - $occupied);
                 $isOverridden = false;
             } else {
                 $rawFree = null;
                 $isOverridden = false;
             }
 
-            // Wartelisten-Vorrang: Solange bestätigte Personen auf der Warteliste stehen (und kein manueller Override aktiv ist),
+            // Wartelisten-Vorrang: Solange Personen auf der Warteliste stehen (und kein manueller Override aktiv ist),
             // gilt die Gruppe nach außen weiterhin als voll, damit sich Neuanmeldungen nicht vor Wartelisten-Plätze schieben.
-            $hasWaitingQueue = ($waitlist > 0 && !$isOverridden);
-            $publicFree = ($hasWaitingQueue && $rawFree !== null) ? 0 : $rawFree;
+            $effectiveWaitQueue = $countUnconf ? ($waitlist + $unconfWl) : $waitlist;
+            $hasWaitingQueue    = ($effectiveWaitQueue > 0 && !$isOverridden);
+            $publicFree         = ($hasWaitingQueue && $rawFree !== null) ? 0 : $rawFree;
 
-            $g['raw_free']          = $rawFree;
-            $g['has_waiting_queue'] = $hasWaitingQueue;
-            $g['calculated_free']   = $publicFree;
-            $g['is_overridden']     = $isOverridden;
-            $g['is_full']           = ((int)$g['is_locked'] === 1) || $hasWaitingQueue || ($rawFree !== null && $rawFree <= 0);
+            $g['count_unconfirmed']         = $countUnconf;
+            $g['unconfirmed_regular_count'] = $unconfReg;
+            $g['unconfirmed_waitlist_count']= $unconfWl;
+            $g['occupied_seats']            = $occupied;
+            $g['raw_free']                  = $rawFree;
+            $g['has_waiting_queue']         = $hasWaitingQueue;
+            $g['calculated_free']           = $publicFree;
+            $g['is_overridden']             = $isOverridden;
+            $g['is_full']                   = ((int)$g['is_locked'] === 1) || $hasWaitingQueue || ($rawFree !== null && $rawFree <= 0);
         }
         unset($g);
 

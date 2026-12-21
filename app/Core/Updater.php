@@ -23,6 +23,9 @@ class Updater
 
         $installedVersion = (string)Database::getSetting('db_version', '1.0.0');
         if (version_compare($installedVersion, Version::CURRENT, '>=')) {
+            if ($forceDbCheck) {
+                self::migrateTo(Version::CURRENT);
+            }
             Config::save(['db_version_cache' => Version::CURRENT]);
             return [];
         }
@@ -67,6 +70,21 @@ class Updater
             Database::query("UPDATE {$tGroups} SET name_en = 'PC' WHERE event_id IS NULL AND name_en = 'PC (Player Character)'");
             Database::query("UPDATE {$tGroups} SET name_de = 'NSC' WHERE event_id IS NULL AND name_de = 'NSC (Nichtspielercharakter)'");
             Database::query("UPDATE {$tGroups} SET name_en = 'NPC' WHERE event_id IS NULL AND name_en = 'NPC (Non-Player Character)'");
+        }
+
+        if ($version === '1.0.3') {
+            $tUsers  = Database::table('users');
+            $tEvents = Database::table('events');
+            if (!self::columnExists($tUsers, 'last_totp_slice')) {
+                $pdo->exec("ALTER TABLE {$tUsers} ADD COLUMN `last_totp_slice` BIGINT NULL DEFAULT NULL AFTER `totp_backup_codes`");
+            }
+            if (!self::columnExists($tEvents, 'count_unconfirmed')) {
+                $pdo->exec("ALTER TABLE {$tEvents} ADD COLUMN `count_unconfirmed` TINYINT(1) NOT NULL DEFAULT 0 AFTER `waitlist_enabled`");
+            }
+            Crypto::upgradeLegacyKeyFileIfPresent();
+            if (is_file(Config::configPath())) {
+                @chmod(Config::configPath(), 0600);
+            }
         }
     }
 }

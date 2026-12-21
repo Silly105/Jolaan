@@ -32,8 +32,9 @@ if (!$event) {
     exit;
 }
 
-$allowEnglish    = (int)$event['is_bilingual'] === 1;
-$waitlistEnabled = (int)($event['waitlist_enabled'] ?? 1) === 1;
+$allowEnglish     = (int)$event['is_bilingual'] === 1;
+$waitlistEnabled  = (int)($event['waitlist_enabled'] ?? 1) === 1;
+$countUnconfirmed = (int)($event['count_unconfirmed'] ?? 0) === 1;
 I18n::init($allowEnglish);
 
 $pageTitle = $event['title'] . (!empty($event['subtitle']) ? ' – ' . $event['subtitle'] : '') . ' (' . I18n::t('reg.title') . ')';
@@ -41,6 +42,8 @@ $orgaContactEmail = trim((string)$event['admin_email']) ?: (string)Database::get
 
 // 1. E-Mail-Bestätigungslink verarbeiten (Zeitpunkt der Bestätigung entscheidet über Warteliste!)
 if ($action === 'confirm') {
+    send_nocache_noindex_headers();
+
     // Vorab-Prüfungen durch automatische Mail-Scanner (HEAD-Requests) dürfen den Link nicht auslösen
     if (strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'HEAD') {
         http_response_code(200);
@@ -56,7 +59,7 @@ if ($action === 'confirm') {
         ['id' => $regId, 'eid' => $eventId]
     );
 
-    if (!$reg || $token === '' || !hash_equals((string)$reg['doi_token'], $token)) {
+    if (!$reg) {
         Theme::render($pageTitle, '<div class="alert alert-danger"><h3>' . e(I18n::t('reg.doi_invalid_title')) . '</h3><p>' . e(I18n::t('reg.doi_invalid_text')) . '</p></div>', ['event' => $event]);
         exit;
     }
@@ -66,13 +69,19 @@ if ($action === 'confirm') {
         exit;
     }
 
-    // Zum jetzigen Zeitpunkt prüfen, ob in der Teilnehmergruppe noch ein regulärer Platz frei ist
+    if ($token === '' || (string)$reg['doi_token'] === '' || !hash_equals((string)$reg['doi_token'], $token)) {
+        Theme::render($pageTitle, '<div class="alert alert-danger"><h3>' . e(I18n::t('reg.doi_invalid_title')) . '</h3><p>' . e(I18n::t('reg.doi_invalid_text')) . '</p></div>', ['event' => $event]);
+        exit;
+    }
+
+    // Zum jetzigen Zeitpunkt prüfen, ob der Teilnehmer regulär oder auf der Warteliste geführt wird
     $isSecretUnlock = (int)($reg['is_secret_unlock'] ?? 0) === 1;
-    $mustGoToWaitlist = RegistrationRepository::determineWaitlistStatusOnConfirm($eventId, (int)$reg['group_id'], $isSecretUnlock);
+    $mustGoToWaitlist = RegistrationRepository::determineWaitlistStatusOnConfirm($eventId, (int)$reg['group_id'], $isSecretUnlock, $reg);
     $now = date('Y-m-d H:i:s');
 
+    // Einmal-Bestätigungstoken nach erfolgreicher Verwendung entwerten (doi_token = '')
     Database::query(
-        "UPDATE {$tRegs} SET is_confirmed = 1, is_waitlist = :wait, confirmed_at = :cat WHERE id = :id",
+        "UPDATE {$tRegs} SET is_confirmed = 1, doi_token = '', is_waitlist = :wait, confirmed_at = :cat WHERE id = :id",
         ['wait' => $mustGoToWaitlist ? 1 : 0, 'cat' => $now, 'id' => $regId]
     );
 
@@ -111,10 +120,25 @@ if ($action === 'confirm') {
     exit;
 }
 
-// 2. Geheimlink / Entsperrungspasswort prüfen
-$unlockReq = trim((string)($_REQUEST['unlock'] ?? $_REQUEST['entsperrungspasswort'] ?? ''));
+// 2. Geheimlink / Entsperrungspasswort prüfen (inkl. Brute-Force-Rate-Limiting & No-Index)
+$unlockReq   = trim((string)($_REQUEST['unlock'] ?? $_REQUEST['entsperrungspasswort'] ?? ''));
+$unlockError = '';
+$unlockScope = 'unlock_ev_' . $eventId;
+
+if ($unlockReq !== '' || !empty($_SESSION['unlocked_event_' . $eventId])) {
+    send_nocache_noindex_headers();
+}
+
 if ($unlockReq !== '') {
-    $_SESSION['unlocked_event_' . $eventId] = $unlockReq;
+    if (Auth::isActionRateLimited($unlockScope, 8, 15)) {
+        $unlockError = I18n::t('reg.error_ratelimit');
+    } elseif ($event['unlock_password'] !== '' && hash_equals((string)$event['unlock_password'], $unlockReq)) {
+        $_SESSION['unlocked_event_' . $eventId] = $unlockReq;
+    } else {
+        Auth::recordActionAttempt($unlockScope);
+        unset($_SESSION['unlocked_event_' . $eventId]);
+        $unlockError = I18n::t('reg.unlock_invalid');
+    }
 }
 $savedUnlock = (string)($_SESSION['unlocked_event_' . $eventId] ?? '');
 $isUnlockedBySecret = ($event['unlock_password'] !== '' && hash_equals((string)$event['unlock_password'], $savedUnlock));
@@ -122,6 +146,9 @@ $isUnlockedBySecret = ($event['unlock_password'] !== '' && hash_equals((string)$
 if ($event['status'] === 'locked' && !$isUnlockedBySecret) {
     ob_start();
     ?>
+    <?php if ($unlockError !== ''): ?>
+        <div class="alert alert-danger"><?= e($unlockError) ?></div>
+    <?php endif; ?>
     <div class="alert alert-info">
         <h3 style="margin-top:0;"><?= e(I18n::t('reg.locked_title')) ?></h3>
         <p><?= e(I18n::t('reg.locked_text')) ?></p>
@@ -134,8 +161,8 @@ if ($event['status'] === 'locked' && !$isUnlockedBySecret) {
             <input type="hidden" name="event_id" value="<?= (int)$eventId ?>">
             <div class="form-group">
                 <label class="form-label" for="unlock"><?= e(I18n::t('reg.unlock_prompt')) ?></label>
-                <div style="display:flex;gap:0.5rem;">
-                    <input type="password" class="form-control" id="unlock" name="unlock" required>
+                <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+                    <input type="password" class="form-control" id="unlock" name="unlock" style="flex:1 1 180px;" required>
                     <button type="submit" class="btn btn-primary"><?= e(I18n::t('reg.unlock_btn')) ?></button>
                 </div>
             </div>
@@ -151,10 +178,25 @@ $allGroups = EventRepository::getGroupsWithSeats($eventId);
 $groups = array_values(array_filter($allGroups, fn($g) => (int)($g['show_in_registration'] ?? 1) === 1));
 $fields = EventRepository::getFields($eventId, false);
 
+$hasSensitiveFieldsInForm = false;
+$birthdateFieldKey        = '';
+foreach ($fields as $chkF) {
+    if ((int)($chkF['is_sensitive'] ?? 0) === 1 && $chkF['field_type'] !== 'heading') {
+        $hasSensitiveFieldsInForm = true;
+    }
+    if (($chkF['system_mapping'] ?? '') === 'birthdate') {
+        $birthdateFieldKey = (string)$chkF['field_key'];
+    }
+}
+
 $errors = [];
 $invalidKeys = [];
 $submittedGroup = (int)($_POST['group_id'] ?? 0);
 $submittedVals  = $_POST['f'] ?? [];
+$consentSensitiveChecked = isset($_POST['consent_sensitive_data']) && $_POST['consent_sensitive_data'] === '1';
+$consentU18Checked       = isset($_POST['consent_u18_guardian']) && $_POST['consent_u18_guardian'] === '1';
+$hasSubmittedSensitiveData = false;
+$isSubmittedMinor          = false;
 $registrationSuccess = false;
 $isPrefilledFromPrevious = false;
 
@@ -171,9 +213,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Auth::requireCsrf();
 
+    if (Auth::isActionRateLimited('reg_submit', 10, 15)) {
+        $errors[] = I18n::t('reg.error_ratelimit');
+    }
+
     $honeypot = trim((string)($_POST['website_url_hp'] ?? ''));
     $renderTs = (int)($_SESSION['form_render_ts_' . $eventId] ?? 0);
     if ($honeypot !== '' || ($renderTs > 0 && (time() - $renderTs) < 2)) {
+        Auth::recordActionAttempt('reg_submit');
         $errors[] = I18n::t('reg.error_bot');
     }
 
@@ -225,6 +272,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $invalidKeys[$key] = true;
         }
 
+        if ((int)($field['is_sensitive'] ?? 0) === 1) {
+            if ($field['field_type'] === 'checkbox') {
+                if ($val === '1') {
+                    $hasSubmittedSensitiveData = true;
+                }
+            } elseif ($val !== '') {
+                $hasSubmittedSensitiveData = true;
+            }
+        }
+
         switch ($field['system_mapping']) {
             case 'firstname':
                 $coreData['first_name'] = $val;
@@ -239,6 +296,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $coreData['birth_date'] = $val !== '' ? $val : null;
                 break;
         }
+    }
+
+    // Art. 9 Abs. 2 lit. a DSGVO: Ausdrückliche Einwilligung erforderlich, sobald sensible Gesundheitsdaten eingetragen wurden
+    if ($hasSubmittedSensitiveData && !$consentSensitiveChecked) {
+        $errors[] = I18n::t('reg.error_sens_consent');
+        $invalidKeys['consent_sensitive_data'] = true;
+    }
+
+    // Art. 8 DSGVO / BGB: Bei Minderjährigen zum Veranstaltungsbeginn Zustimmung der Erziehungsberechtigten prüfen
+    $submittedAgeAtEvent = calculate_age_at($coreData['birth_date'], $event['start_date']);
+    $isSubmittedMinor    = ($submittedAgeAtEvent !== null && $submittedAgeAtEvent < 18);
+    if ($isSubmittedMinor && !$consentU18Checked) {
+        $errors[] = I18n::t('reg.error_u18_consent');
+        $invalidKeys['consent_u18_guardian'] = true;
     }
 
     if ($coreData['email'] !== '') {
@@ -267,7 +338,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $coreData['doi_token']    = $doiToken;
         $coreData['is_confirmed'] = 0;
 
+        // Falls unbestätigte Anmeldungen sofort mitzählen (count_unconfirmed = 1), wird bereits jetzt beim Absenden
+        // entschieden, ob ein regulärer Platz vorreserviert wird oder die Anmeldung auf die Warteliste geht.
+        if ($countUnconfirmed && !$isUnlockedBySecret) {
+            $preWait = !empty($selectedGroupObj['is_full']) ? 1 : 0;
+            $coreData['is_waitlist'] = $preWait;
+            $coreData['history_log'] = RegistrationRepository::formatLogLine(
+                $preWait === 1
+                    ? 'Anmeldung über das Online-Formular eingegangen (Gruppe ausgebucht – für Warteliste vorgemerkt)'
+                    : 'Anmeldung über das Online-Formular eingegangen (Regulärer Platz vorreserviert)'
+            );
+        }
+
         $regId = RegistrationRepository::create($eventId, $submittedGroup, $coreData, $fields, $submittedVals);
+        Auth::recordActionAttempt('reg_submit');
+
+        if ($hasSubmittedSensitiveData) {
+            RegistrationRepository::appendHistoryLog($regId, 'Ausdrückliche Einwilligung zur Verarbeitung sensibler Gesundheitsdaten (Art. 9 Abs. 2 lit. a DSGVO) erteilt');
+        }
+        if ($isSubmittedMinor && $submittedAgeAtEvent !== null) {
+            RegistrationRepository::appendHistoryLog($regId, "Minderjährigen-Anmeldung ({$submittedAgeAtEvent} J. zum Con-Start): Zustimmung der Erziehungsberechtigten bestätigt");
+        }
 
         // Für "Weitere Person anmelden" alle als keep_on_prefill = 1 markierten Felder in der Session merken
         $prefillValues = [];
@@ -417,7 +508,7 @@ ob_start();
 
             <!-- Deutlicher orangener Hinweis-Kasten, sobald eine ausgebuchte Gruppe mit Warteliste ausgewählt wird -->
             <div id="waitlist_notice_box" class="waitlist-notice-box" style="display:none;">
-                <?= e(I18n::t('reg.waitlist_warning')) ?>
+                <?= e(I18n::t($countUnconfirmed ? 'reg.waitlist_warn_sub' : 'reg.waitlist_warning')) ?>
             </div>
         </div>
 
@@ -469,6 +560,8 @@ ob_start();
                         name="f[<?= e($key) ?>]"
                         value="<?= e($val) ?>"
                         class="form-control <?= $invClass ?>"
+                        <?= $sens ? 'data-sensitive="1"' : '' ?>
+                        <?= ($field['system_mapping'] ?? '') === 'birthdate' ? 'data-birthdate="1"' : '' ?>
                         <?= $req ? 'required' : '' ?>
                     >
 
@@ -478,6 +571,7 @@ ob_start();
                         name="f[<?= e($key) ?>]"
                         rows="3"
                         class="form-control <?= $invClass ?>"
+                        <?= $sens ? 'data-sensitive="1"' : '' ?>
                         <?= $req ? 'required' : '' ?>
                     ><?= e($val) ?></textarea>
 
@@ -486,7 +580,7 @@ ob_start();
                     $langKey  = I18n::isEnglish() && !empty($optsData['en']) ? 'en' : 'de';
                     $options  = $optsData[$langKey] ?? $optsData['de'] ?? [];
                 ?>
-                    <select id="f_<?= e($key) ?>" name="f[<?= e($key) ?>]" class="form-control <?= $invClass ?>" <?= $req ? 'required' : '' ?>>
+                    <select id="f_<?= e($key) ?>" name="f[<?= e($key) ?>]" class="form-control <?= $invClass ?>" <?= $sens ? 'data-sensitive="1"' : '' ?> <?= $req ? 'required' : '' ?>>
                         <option value=""><?= e(I18n::t('reg.please_select')) ?></option>
                         <?php foreach ($options as $opt): ?>
                             <option value="<?= e($opt) ?>" <?= $val === (string)$opt ? 'selected' : '' ?>><?= e($opt) ?></option>
@@ -500,6 +594,7 @@ ob_start();
                             id="f_<?= e($key) ?>"
                             name="f[<?= e($key) ?>]"
                             value="1"
+                            <?= $sens ? 'data-sensitive="1"' : '' ?>
                             <?= $val === '1' ? 'checked' : '' ?>
                         >
                         <label for="f_<?= e($key) ?>" style="font-weight:600;cursor:pointer;">
@@ -548,6 +643,94 @@ ob_start();
                 <?php endif; ?>
             </div>
         <?php endforeach; ?>
+
+        <?php if ($birthdateFieldKey !== ''): ?>
+            <div id="u18_consent_box" class="doc-box <?= isset($invalidKeys['consent_u18_guardian']) ? 'is-invalid' : '' ?>" style="margin-top:1.35rem;display:<?= $isSubmittedMinor ? 'block' : 'none' ?>;">
+                <div style="font-weight:700;margin-bottom:0.4rem;">
+                    <?= e(I18n::t('reg.u18_consent_title')) ?><span class="req-star">*</span>
+                </div>
+                <div class="checkbox-row">
+                    <input type="checkbox" id="consent_u18_guardian" name="consent_u18_guardian" value="1" <?= $consentU18Checked ? 'checked' : '' ?>>
+                    <label for="consent_u18_guardian" style="cursor:pointer;">
+                        <?= e(I18n::t('reg.u18_consent_label')) ?>
+                    </label>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($hasSensitiveFieldsInForm): ?>
+            <div id="sensitive_consent_box" class="doc-box <?= isset($invalidKeys['consent_sensitive_data']) ? 'is-invalid' : '' ?>" style="margin-top:1.35rem;display:<?= $hasSubmittedSensitiveData ? 'block' : 'none' ?>;">
+                <div style="font-weight:700;margin-bottom:0.4rem;">
+                    🔒 <?= e(I18n::t('reg.sens_consent_title')) ?><span class="req-star">*</span>
+                </div>
+                <div class="checkbox-row">
+                    <input type="checkbox" id="consent_sensitive_data" name="consent_sensitive_data" value="1" <?= $consentSensitiveChecked ? 'checked' : '' ?>>
+                    <label for="consent_sensitive_data" style="cursor:pointer;">
+                        <?= e(I18n::t('reg.sens_consent_label')) ?>
+                    </label>
+                </div>
+            </div>
+            <noscript>
+                <style>#sensitive_consent_box, #u18_consent_box { display: block !important; }</style>
+            </noscript>
+        <?php endif; ?>
+
+        <script>
+        (function () {
+            const eventStartStr = <?= json_encode((string)$event['start_date']) ?>;
+            const sensBox  = document.getElementById('sensitive_consent_box');
+            const sensChk  = document.getElementById('consent_sensitive_data');
+            const u18Box   = document.getElementById('u18_consent_box');
+            const u18Chk   = document.getElementById('consent_u18_guardian');
+            const sensEls  = document.querySelectorAll('[data-sensitive="1"]');
+            const birthEl  = document.querySelector('[data-birthdate="1"]');
+
+            function updateSensitiveConsentVisibility() {
+                if (!sensBox || !sensChk) return;
+                let anyFilled = false;
+                sensEls.forEach(function (el) {
+                    if (el.type === 'checkbox') {
+                        if (el.checked) anyFilled = true;
+                    } else if (el.value.trim() !== '') {
+                        anyFilled = true;
+                    }
+                });
+                sensBox.style.display = anyFilled ? 'block' : 'none';
+                sensChk.required = anyFilled;
+            }
+
+            function updateU18ConsentVisibility() {
+                if (!u18Box || !u18Chk || !birthEl) return;
+                const bVal = birthEl.value.trim();
+                let isMinor = false;
+                if (/^\d{4}-\d{2}-\d{2}$/.test(bVal) && /^\d{4}-\d{2}-\d{2}$/.test(eventStartStr)) {
+                    const bParts = bVal.split('-').map(Number);
+                    const eParts = eventStartStr.split('-').map(Number);
+                    let age = eParts[0] - bParts[0];
+                    if (eParts[1] < bParts[1] || (eParts[1] === bParts[1] && eParts[2] < bParts[2])) {
+                        age--;
+                    }
+                    if (age >= 0 && age < 18) {
+                        isMinor = true;
+                    }
+                }
+                u18Box.style.display = isMinor ? 'block' : 'none';
+                u18Chk.required = isMinor;
+            }
+
+            sensEls.forEach(function (el) {
+                el.addEventListener('input', updateSensitiveConsentVisibility);
+                el.addEventListener('change', updateSensitiveConsentVisibility);
+            });
+            if (birthEl) {
+                birthEl.addEventListener('input', updateU18ConsentVisibility);
+                birthEl.addEventListener('change', updateU18ConsentVisibility);
+            }
+
+            updateSensitiveConsentVisibility();
+            updateU18ConsentVisibility();
+        })();
+        </script>
 
         <div style="margin-top:2rem;padding-top:1.25rem;border-top:2px solid var(--card-border);">
             <button type="submit" class="btn btn-primary" style="font-size:1.05rem;padding:0.75rem 1.75rem;">

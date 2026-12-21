@@ -9,14 +9,12 @@ DEV_HISTORY.md
 # Sensible Konfigurationsdateien, Schlüssel & Benutzer-Uploads
 storage/config/config.php
 storage/config/secret.key
+storage/config/secret.key.php
 storage/config/reset_2fa.txt
 storage/uploads/*
 !storage/uploads/.gitkeep
 !storage/uploads/.htaccess
 !storage/uploads/index.html
-
-# Temporäres Testdaten-Skript
-seed_testdata.php
 
 # Betriebssystem-Dateien
 Thumbs.db

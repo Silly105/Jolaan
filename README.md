@@ -1,7 +1,7 @@
 # Jonas LARP Anmeldesystem
 
 Eine eigenständige, datenschutzfreundliche und leicht zu bedienende Online-Anmeldung sowie eine Teilnehmerverwaltung für LARP-Veranstaltungen.
-Entwickelt für den direkten Einsatz auf jedem klassischen Shared-Webhosting (**PHP 8.0+** & **MySQL / MariaDB**) – **100 % ohne externe Bibliotheken, ohne komplizierte Technik und ohne Daten bei externen Dienstleistern (Google etc.)**.
+Entwickelt für den direkten Einsatz auf jedem klassischen Shared-Webhosting (**PHP 8.3+** & **MySQL / MariaDB**) – **100 % ohne externe Bibliotheken, ohne komplizierte Technik und ohne Daten bei externen Dienstleistern (Google etc.)**.
 
 ---
 
@@ -48,7 +48,7 @@ Mir war wichtig, eine All-In-One Lösung für die Teilnehmerverwaltung zu haben,
 - **1-Klick-Übernahme (Klonen):** Neue Veranstaltungen starten wahlweise aus der globalen Standard-Vorlage oder übernehmen mit einem Klick alle Teilnehmergruppen, Abfragefelder und Auswertungslisten einer früheren Con.
 - **Teilnehmergruppen & automatische Platzberechnung:** Voreingestellt mit *SC*, *NSC*, *Team* und der internen Gruppe *Absagen* (beliebig erweiterbar). Automatische Berechnung freier Plätze auf der Startseite inkl. optionalem manuellem Override.
 - **Interne Teilnehmergruppen („Absagen“):** Gruppen ohne Anzeige im öffentlichen Formular anlegen, um abgesagte Anmeldungen sauber auszusortieren (werden bei Zählern, Zahlungssummen und Standard-Listen automatisch ausgeschlossen).
-- **Wartelisten-System mit Nachrück-Schutz:** Pro Veranstaltung aktivierbar. Der exakte Zeitpunkt der **E-Mail-Bestätigung** entscheidet fair über einen regulären Platz oder den Rang auf der Warteliste. Solange Personen auf der Warteliste stehen, bleibt die Gruppe nach außen für Neuanmeldungen gesperrt, bis die Orga Plätze freigibt (*„Nur freigeben“* oder *„Freigeben & Bestätigungsmail senden“*).
+- **Wartelisten-System mit Nachrück-Schutz:** Pro Veranstaltung aktivierbar. Wahlweise entscheidet der Zeitpunkt der **E-Mail-Bestätigung** (Standard) oder bereits das **Absenden des Formulars** (Option *Unbestätigte Anmeldungen sofort anrechnen*) über einen regulären Platz bzw. den Rang auf der Warteliste. Solange Personen auf der Warteliste stehen, bleibt die Gruppe nach außen für Neuanmeldungen gesperrt, bis die Orga Plätze freigibt (*„Nur freigeben“* oder *„Freigeben & Bestätigungsmail senden“*).
 - **Geheim-Link für Nachzügler:** Erlaubt ausgewählten Personen die Anmeldung auch bei geschlossener Veranstaltung oder vollen Gruppen und überspringt automatisch die Warteliste.
 - **Haushalts- & Familien-Anmeldungen („Übernahme“):** Mehrere verschiedene Personen können mit derselben E-Mail-Adresse angemeldet werden. Nach erfolgreicher Anmeldung bietet ein Button an, eine weitere Person anzumelden und alle als *„Übernahme“* markierten Kontaktdaten (z. B. Nachname, Adresse, E-Mail, Telefon) automatisch vorauszufüllen.
 - **Startseiten-Übersicht & Flyer-Upload:** Automatische Trennung nach laufenden und kommenden Veranstaltungen, optionaler Live-Countdown, Flyer-Anbindung (wahlweise per externer URL **oder** direktem PDF-/Bild-Upload), Foren-Links und anklickbarer Karten-/Google-Maps-Link zum Veranstaltungsort.
@@ -82,10 +82,10 @@ Mir war wichtig, eine All-In-One Lösung für die Teilnehmerverwaltung zu haben,
 ### Datenschutz (DSGVO) & Sicherheit
 - **Zweistufige `AES-256-GCM`-Verschlüsselung:**
   - *Verschlüsselt in DB speichern* (standardmäßig u. a. für E-Mail-Adresse mit `HMAC-SHA256`-Suchindex sowie Telefonnummer – selbst bei einem Datenbank-Abfluss unlesbar).
-  - *Sensible Daten* (z. B. Allergien, Krankheiten, Medikamente) werden verschlüsselt gespeichert **und** lassen sich nach der Con im **DSGVO-Center per 1-Klick restlos leeren**, während Abrechnungs- und Kontaktdaten erhalten bleiben.
-- **DSGVO-Auskunft & Löschung (Art. 15 / Art. 17):** Veranstaltungsübergreifende Suche nach Name oder E-Mail mit druckfertigem Auskunftsbericht, JSON-Export und Komplettlöschung.
-- **1-Klick-Schlüsselverschiebung:** Die Schlüsseldatei (`secret.key`) kann über die Seiteneinstellungen mit einem Klick in ein Verzeichnis außerhalb des öffentlichen Webroots (`public_html` / `httpdocs`) verschoben werden.
-- **Rollen, lokale 2FA & Brute-Force-Schutz:** Zwei Rollen (`Admin` und `SL`), lokal berechnete Zwei-Faktor-Authentifizierung (TOTP) mit **nativ erzeugtem SVG-QR-Code** (ohne externe API-Aufrufe), 8 Einmal-Notfallcodes, Echtzeit-Rechteabgleich und automatischer 15-Minuten-Sperre nach 5 Fehlversuchen.
+  - *Sensible Daten* (z. B. Allergien, Krankheiten, Medikamente) werden verschlüsselt gespeichert, holen im Formular bei Eingabe automatisch die **ausdrückliche Einwilligung nach Art. 9 DSGVO** ein (ebenso automatisch die **Erziehungsberechtigten-Bestätigung bei U18-Anmeldungen**) **und** lassen sich nach der Con im **DSGVO-Center per 1-Klick restlos leeren** (inkl. automatischer Erinnerung im Admin-Dashboard nach Con-Ende).
+- **DSGVO-Auskunft & zweistufiges Löschkonzept (Art. 5 / Art. 15 / Art. 17):** Veranstaltungsübergreifende Suche nach Name oder E-Mail mit druckfertigem Auskunftsbericht, bereinigtem JSON-Export und Einzel-Löschung – sowie einer Funktion, nach Abschluss einer vergangenen Con **alle Anmeldungen (inkl. unbestätigter Einträge) komplett zu löschen**, während Formularfelder, Gruppen und Listen-Vorlagen für Folgejahre erhalten bleiben.
+- **Apache- & Nginx-geschützte Schlüsseldatei (`secret.key.php`) + 1-Klick-Verschiebung:** Die Schlüsseldatei ist durch einen PHP-Ausführungsschutz (`<?php exit; ?>`), restriktive Dateirechte (`0600`) und `.htaccess` selbst auf Nicht-Apache-Servern gegen Direktabruf geschützt und kann über die Seiteneinstellungen zusätzlich mit einem Klick außerhalb des öffentlichen Webroots (`public_html` / `httpdocs`) verschoben werden.
+- **Rollen, lokale 2FA & Rate-Limiting:** Zwei Rollen (`Admin` und `SL`), lokal berechnete Zwei-Faktor-Authentifizierung (TOTP mit Replay-Schutz) samt **nativ erzeugtem SVG-QR-Code**, 8 Einmal-Notfallcodes, Echtzeit-Rechteabgleich, 90-Minuten-Inaktivitäts-Timeout, `no-store`-Browser-Cache-Schutz im Backend sowie Brute-Force- und Spam-Rate-Limiting für Login, 2FA, Geheim-Links und Formular-Absendungen.
 
 ---
 
@@ -94,7 +94,7 @@ Mir war wichtig, eine All-In-One Lösung für die Teilnehmerverwaltung zu haben,
 Du benötigst lediglich ein normales Webhosting-Paket (z. B. bei Dogado, Plesk, IONOS, Strato, All-Inkl oder Netcup).
 
 ### Schritt 1: Im Kundenmenü deines Hosters vorbereiten (einmalig 2 Minuten)
-1. **PHP aktivieren:** Prüfe in deinem Hosting-Menü (z. B. unter *Webseiten & Domains -> PHP-Einstellungen*), dass **PHP** aktiviert ist und auf **Version 8.1, 8.2 oder 8.3** (mindestens 8.0) steht.
+1. **PHP aktivieren:** Prüfe in deinem Hosting-Menü (z. B. unter *Webseiten & Domains -> PHP-Einstellungen*), dass **PHP** aktiviert ist und auf **Version 8.3 oder höher** (mindestens 8.3) steht.
 2. **Leere Datenbank anlegen:** Klicke in deinem Hosting-Menü auf **Datenbanken -> Datenbank erstellen**. Notiere dir diese drei Angaben, die dir dein Hoster dabei anzeigt:
    - **Datenbank-Name**
    - **Datenbank-Benutzername**
@@ -110,13 +110,20 @@ Du benötigst lediglich ein normales Webhosting-Paket (z. B. bei Dogado, Plesk, 
 2. Trage die Datenbank-Zugangsdaten aus Schritt 1, den Namen deiner Orga, eine Absender-E-Mail-Adresse deiner Domain (z. B. `orga@deine-domain.de`) sowie deine gewünschte Admin-Login-E-Mail und ein Passwort ein.
 3. Klicke auf **„System jetzt installieren“** – fertig! Der Installer sperrt sich danach automatisch selbst. Im Backend findest du ganz oben links unter **„Hilfe & Handbuch“** alle Abläufe für dein Team erklärt.
 
+### Optional zum Ausprobieren: Zufalls-Testdaten erzeugen (`seed_testdata.php`)
+Wenn du das System auf einer Testinstallation erst einmal mit realistischen Teilnehmerlisten, Wartelistenplätzen, U18-Einträgen und Zahlungsständen durchspielen möchtest:
+1. Melde dich im Backend (`admin.php`) als **Administrator** an (ohne Admin-Login ist das Werkzeug gesperrt).
+2. Rufe im Browser `seed_testdata.php` in deinem Installationsverzeichnis auf (z. B. `https://deine-domain.de/seed_testdata.php` bzw. `https://deine-domain.de/anmeldung/seed_testdata.php`).
+3. Dort kannst du mit einem Klick eine Demo-Veranstaltung sowie beliebig viele Zufalls-Anmeldungen erzeugen – und sie später genauso mit einem Klick wieder restlos entfernen.  
+   *(Alle Testpersonen erhalten reservierte `@testdaten.invalid`-Adressen, für die das System garantiert keine echten E-Mails nach außen verschickt, sodass keine Unzustellbarkeits-Rückläufer entstehen.)*
+
 ---
 
 ## Spätere Updates einspielen (ohne Datenverlust)
 
 Wenn es eine neue Programmversion gibt:
 1. Lade einfach die neuen Programmdateien (`app/`, `themes/`, `index.php`, `register.php`, `admin.php` usw.) per FTP über die bestehenden Dateien auf deinem Server.
-2. **Wichtig:** Lösche oder überschreibe auf dem Server **niemals** den Ordner `storage/config/` (dort liegen deine `config.php` und deine Schlüsseldatei `secret.key`) und den Ordner `storage/uploads/` (dort liegen deine hochgeladenen Logos und Dokumente).
+2. **Wichtig:** Lösche oder überschreibe auf dem Server **niemals** den Ordner `storage/config/` (dort liegen deine `config.php` und deine Schlüsseldatei `secret.key.php`) und den Ordner `storage/uploads/` (dort liegen deine hochgeladenen Logos und Dokumente).
 3. Rufe danach einfach deine Seite oder das Backend im Browser auf – das integrierte **Auto-Update-Modul** erkennt Versionssprünge vollautomatisch und aktualisiert die Datenbank im Hintergrund, ohne dass Daten verloren gehen.
 
 ---
@@ -125,8 +132,8 @@ Wenn es eine neue Programmversion gibt:
 
 - **Vollständiges Backup:** Zu einer vollständigen Datensicherung gehören immer **zwei Dinge**:
   1. Ein Backup deiner **MySQL-Datenbank** (über dein Hosting-Menü / phpMyAdmin),
-  2. Eine Sicherheitskopie deiner Schlüsseldatei **`secret.key`** (standardmäßig unter `storage/config/secret.key`, oder an dem Pfad, den du unter *Seiteneinstellungen* gewählt hast).  
-  *Ohne die zugehörige `secret.key` können die in der Datenbank verschlüsselten E-Mail-Adressen, Telefonnummern und Gesundheitsdaten nicht wieder entschlüsselt werden!*
+  2. Eine Sicherheitskopie deiner Schlüsseldatei **`secret.key.php`** (standardmäßig unter `storage/config/secret.key.php`, oder an dem Pfad, den du unter *Seiteneinstellungen* gewählt hast).  
+  *Ohne die zugehörige Schlüsseldatei können die in der Datenbank verschlüsselten E-Mail-Adressen, Telefonnummern und Gesundheitsdaten nicht wieder entschlüsselt werden!*
 - **Notfall-Reset bei verlorenem 2FA-Smartphone + verlorenen Notfallcodes:**
   Falls sich ein Teammitglied komplett ausgesperrt hat, lege per FTP im Ordner `storage/config/` eine einfache Textdatei mit dem Namen **`reset_2fa.txt`** an und schreibe als einzige Zeile die Login-E-Mail-Adresse der betroffenen Person hinein (oder `all` für alle Konten). Beim nächsten Login mit dem regulären Passwort wird 2FA für diesen Account zurückgesetzt und die Datei `reset_2fa.txt` sofort automatisch wieder gelöscht.
 

@@ -29,17 +29,31 @@ class Totp
      */
     public static function verifyCode(string $secret, string $code, int $window = 1): bool
     {
+        return self::verifyCodeOnce($secret, $code, null, $window) !== null;
+    }
+
+    /**
+     * Prüft einen 6-stelligen TOTP-Code inkl. Replay-Schutz nach RFC 6238 § 5.2:
+     * Gibt den akzeptierten 30-Sekunden-Zeitschlitz zurück oder null, falls der Code ungültig ist
+     * oder derselbe (bzw. ein älterer) Zeitschlitz bereits zuvor verwendet wurde.
+     */
+    public static function verifyCodeOnce(string $secret, string $code, ?int $lastAcceptedSlice = null, int $window = 1): ?int
+    {
         $cleanCode = preg_replace('/\s+/', '', $code);
         if (!preg_match('/^\d{6}$/', (string)$cleanCode)) {
-            return false;
+            return null;
         }
         $timeSlice = (int)floor(time() / 30);
         for ($i = -$window; $i <= $window; $i++) {
-            if (hash_equals(self::getCode($secret, $timeSlice + $i), $cleanCode)) {
-                return true;
+            $candidateSlice = $timeSlice + $i;
+            if ($lastAcceptedSlice !== null && $candidateSlice <= $lastAcceptedSlice) {
+                continue;
+            }
+            if (hash_equals(self::getCode($secret, $candidateSlice), $cleanCode)) {
+                return $candidateSlice;
             }
         }
-        return false;
+        return null;
     }
 
     /**

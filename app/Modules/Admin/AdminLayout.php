@@ -13,15 +13,17 @@ class AdminLayout
 {
     public static function renderLogin(string $error = '', bool $show2faStep = false): void
     {
-        $siteTitle  = (string)Database::getSetting('site_title', 'Con-Management');
-        $faviconUrl = (string)Database::getSetting('site_favicon', '');
-        $palette    = Theme::getAdminPalette();
+        $siteTitle     = (string)Database::getSetting('site_title', 'Con-Management');
+        $faviconUrl    = (string)Database::getSetting('site_favicon', '');
+        $palette       = Theme::getAdminPalette();
+        $timeoutNotice = Auth::consumeTimeoutNotice();
         ?>
         <!DOCTYPE html>
         <html lang="de">
         <head>
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <meta name="robots" content="noindex, nofollow">
             <title>Orga-Login – <?= e($siteTitle) ?></title>
             <?php if ($faviconUrl !== ''): ?>
                 <link rel="icon" href="<?= e($faviconUrl) ?>">
@@ -104,6 +106,11 @@ class AdminLayout
                     <p>Orga- & Administrations-Login (v<?= e(Version::CURRENT) ?>)</p>
                 </div>
                 <div class="login-body">
+                    <?php if ($timeoutNotice !== ''): ?>
+                        <div style="background:#eff6ff;border:1px solid #93c5fd;color:#1e40af;padding:0.75rem 1rem;border-radius:6px;margin-bottom:1rem;font-size:0.9rem;">
+                            <?= e($timeoutNotice) ?>
+                        </div>
+                    <?php endif; ?>
                     <?php if ($error !== ''): ?>
                         <div class="err"><?= e($error) ?></div>
                     <?php endif; ?>
@@ -172,6 +179,7 @@ class AdminLayout
         <head>
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <meta name="robots" content="noindex, nofollow">
             <title><?= e($title) ?> – Orga-Backend</title>
             <?php if ($faviconUrl !== ''): ?>
                 <link rel="icon" href="<?= e($faviconUrl) ?>">

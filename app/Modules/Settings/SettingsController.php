@@ -54,28 +54,37 @@ class SettingsController
 
             if ($subAction === 'move_secret_key') {
                 // Schlüsseldatei an einen benutzerdefinierten Pfad (z. B. außerhalb des html-root) verschieben
-                $targetPath = trim((string)($_POST['custom_key_path'] ?? ''));
+                $targetPath  = trim((string)($_POST['custom_key_path'] ?? ''));
                 $currentPath = Config::keyPath();
 
                 if ($targetPath === '') {
                     $_SESSION['flash_error'] = 'Bitte gib einen vollständigen Dateipfad für die Schlüsseldatei an.';
-                } elseif (realpath($targetPath) === realpath($currentPath)) {
+                } elseif (!preg_match('/\.key(\.php)?$/i', $targetPath)) {
+                    $_SESSION['flash_error'] = 'Der Dateiname der Schlüsseldatei muss auf .key.php (empfohlen) oder .key enden.';
+                } elseif (realpath($targetPath) !== false && realpath($targetPath) === realpath($currentPath)) {
                     $_SESSION['flash_success'] = 'Die Schlüsseldatei befindet sich bereits an diesem Speicherort.';
+                } elseif (file_exists($targetPath)) {
+                    $_SESSION['flash_error'] = 'Am Zielpfad existiert bereits eine Datei. Aus Sicherheitsgründen werden keine bestehenden Dateien überschrieben.';
                 } else {
                     try {
                         $targetDir = dirname($targetPath);
                         if (!is_dir($targetDir)) {
                             @mkdir($targetDir, 0750, true);
                         }
-                        $keyContent = @file_get_contents($currentPath);
-                        if ($keyContent === false || strlen(trim($keyContent)) < 40) {
+                        $rawCurrent = @file_get_contents($currentPath);
+                        $b64Key     = $rawCurrent !== false ? Crypto::extractBase64Key($rawCurrent) : '';
+                        $decoded    = base64_decode($b64Key, true);
+                        if ($decoded === false || strlen($decoded) !== 32) {
                             throw new \RuntimeException('Aktuelle Schlüsseldatei konnte nicht gelesen werden.');
                         }
-                        if (@file_put_contents($targetPath, $keyContent, LOCK_EX) === false) {
+                        $armoredContent = Crypto::formatArmoredKeyContent($b64Key);
+                        if (@file_put_contents($targetPath, $armoredContent, LOCK_EX) === false) {
                             throw new \RuntimeException('Auf den Zielpfad konnte nicht geschrieben werden (prüfe Schreibrechte oder open_basedir-Einschränkungen des Hosters).');
                         }
-                        $verifyRead = @file_get_contents($targetPath);
-                        if ($verifyRead !== $keyContent) {
+                        @chmod($targetPath, 0600);
+                        $verifyRead = Crypto::extractBase64Key((string)@file_get_contents($targetPath));
+                        if ($verifyRead !== $b64Key) {
+                            @unlink($targetPath);
                             throw new \RuntimeException('Leseprüfung am neuen Speicherort fehlgeschlagen.');
                         }
 
@@ -90,6 +99,21 @@ class SettingsController
                 }
                 header('Location: admin.php?module=settings');
                 exit;
+            }
+
+            $urlCheckKeys = [
+                'main_site_url' => 'Link zur Hauptseite',
+                'forum_url'     => 'Link zum Forum',
+                'privacy_url'   => 'Link zur Datenschutzerklärung',
+                'imprint_url'   => 'Link zum Impressum',
+            ];
+            foreach ($urlCheckKeys as $uKey => $uLabel) {
+                $uVal = trim((string)($_POST[$uKey] ?? ''));
+                if (!is_valid_http_url($uVal)) {
+                    $_SESSION['flash_error'] = "Ungültige Web-Adresse im Feld „{$uLabel}“: Bitte eine vollständige Adresse mit https:// oder http:// angeben.";
+                    header('Location: admin.php?module=settings');
+                    exit;
+                }
             }
 
             $keys = [
@@ -184,7 +208,7 @@ class SettingsController
 
         $currentKeyPath = Config::keyPath();
         $docRoot = rtrim((string)($_SERVER['DOCUMENT_ROOT'] ?? dirname(__DIR__, 3)), '/\\');
-        $suggestedOutsidePath = dirname($docRoot) . '/con_secret.key';
+        $suggestedOutsidePath = dirname($docRoot) . '/con_secret.key.php';
 
         ob_start();
         ?>
@@ -405,16 +429,16 @@ class SettingsController
             </div>
         </div>
 
-        <!-- Speicherort der AES-256 Schlüsseldatei (secret.key) anpassen -->
+        <!-- Speicherort der AES-256 Schlüsseldatei (secret.key.php) anpassen -->
         <div class="card">
             <div class="card-header">
-                <h2>Speicherort der Verschlüsselungs-Schlüsseldatei (<code>secret.key</code>)</h2>
+                <h2>Speicherort der Verschlüsselungs-Schlüsseldatei (<code>secret.key.php</code>)</h2>
             </div>
             <div class="card-body">
                 <p style="margin-top:0;font-size:0.9rem;color:#475569;">
                     Die Schlüsseldatei wird benötigt, um verschlüsselte Teilnehmerdaten (E-Mail, Telefon, Gesundheitsdaten) zu ver- und entschlüsseln.
-                    Standardmäßig liegt sie durch <code>.htaccess</code> geschützt unter <code>storage/config/secret.key</code>.
-                    Für maximale Sicherheit kannst du sie mit einem Klick in ein Verzeichnis <strong>oberhalb des Webroots (außerhalb von <code>public_html</code>)</strong> verschieben.
+                    Standardmäßig liegt sie mehrfach geschützt (<code>&lt;?php exit; ?&gt;</code>, Dateirechte <code>0600</code> und <code>.htaccess</code>) unter <code>storage/config/secret.key.php</code>.
+                    Für maximale Sicherheit kannst du sie mit einem Klick in ein Verzeichnis <strong>oberhalb des Webroots (außerhalb von <code>public_html</code> / <code>httpdocs</code>)</strong> verschieben.
                 </p>
                 <div style="background:#f8fafc;padding:0.85rem 1.1rem;border-radius:6px;border:1px solid #cbd5e1;margin-bottom:1rem;font-size:0.88rem;">
                     <div><strong>Aktueller Speicherort:</strong> <code><?= e($currentKeyPath) ?></code></div>
@@ -810,24 +834,28 @@ class SettingsController
                         "UPDATE {$tUsers} SET password_hash = :hash WHERE id = :id",
                         ['hash' => password_hash($newPw1, PASSWORD_DEFAULT), 'id' => (int)$user['id']]
                     );
+                    session_regenerate_id(true);
                     $_SESSION['flash_success'] = 'Dein Passwort wurde erfolgreich geändert.';
                 }
             } elseif ($subAction === 'enable_2fa') {
-                $setupSecret = (string)($_SESSION['setup_2fa_secret'] ?? '');
-                $verifyCode  = trim((string)($_POST['totp_verify_code'] ?? ''));
+                $setupSecret  = (string)($_SESSION['setup_2fa_secret'] ?? '');
+                $verifyCode   = trim((string)($_POST['totp_verify_code'] ?? ''));
+                $matchedSlice = $setupSecret !== '' ? Totp::verifyCodeOnce($setupSecret, $verifyCode) : null;
 
-                if ($setupSecret === '' || !Totp::verifyCode($setupSecret, $verifyCode)) {
+                if ($matchedSlice === null) {
                     $_SESSION['flash_error'] = 'Der eingegebene 6-stellige Code stimmt nicht überein. Bitte prüfe die Uhrzeit deines Geräts und versuche es erneut.';
                 } else {
                     $backups = Totp::generateBackupCodes(8);
                     Database::query(
-                        "UPDATE {$tUsers} SET totp_secret = :sec, totp_enabled = 1, totp_backup_codes = :bc WHERE id = :id",
+                        "UPDATE {$tUsers} SET totp_secret = :sec, totp_enabled = 1, totp_backup_codes = :bc, last_totp_slice = :sl WHERE id = :id",
                         [
                             'sec' => Crypto::encrypt($setupSecret),
                             'bc'  => $backups['hashes_json'],
+                            'sl'  => $matchedSlice,
                             'id'  => (int)$user['id'],
                         ]
                     );
+                    session_regenerate_id(true);
                     unset($_SESSION['setup_2fa_secret']);
                     $_SESSION['fresh_2fa_backup_codes'] = $backups['plain'];
                     $_SESSION['flash_success'] = 'Zwei-Faktor-Authentifizierung (2FA) wurde erfolgreich aktiviert! Bitte sichere jetzt deine 8 Einmal-Notfallcodes.';
@@ -837,17 +865,19 @@ class SettingsController
                 $confirmCode = trim((string)($_POST['disable_2fa_code'] ?? ''));
                 $secretEnc   = (string)($dbUser['totp_secret'] ?? '');
                 $secret      = Crypto::isEncrypted($secretEnc) ? Crypto::decrypt($secretEnc) : $secretEnc;
+                $lastSlice   = isset($dbUser['last_totp_slice']) && $dbUser['last_totp_slice'] !== null ? (int)$dbUser['last_totp_slice'] : null;
 
-                $codeValid = Totp::verifyCode($secret, $confirmCode)
+                $codeValid = (Totp::verifyCodeOnce($secret, $confirmCode, $lastSlice) !== null)
                     || (Totp::verifyAndConsumeBackupCode($confirmCode, $dbUser['totp_backup_codes'] ?? null) !== null);
 
                 if (!$codeValid) {
-                    $_SESSION['flash_error'] = 'Ungültiger 2FA- oder Notfallcode. Ohne gültigen zweiten Faktor kann 2FA nicht deaktiviert werden.';
+                    $_SESSION['flash_error'] = 'Ungültiger oder bereits verwendeter 2FA-/Notfallcode. Ohne gültigen zweiten Faktor kann 2FA nicht deaktiviert werden.';
                 } else {
                     Database::query(
-                        "UPDATE {$tUsers} SET totp_enabled = 0, totp_secret = NULL, totp_backup_codes = NULL WHERE id = :id",
+                        "UPDATE {$tUsers} SET totp_enabled = 0, totp_secret = NULL, totp_backup_codes = NULL, last_totp_slice = NULL WHERE id = :id",
                         ['id' => (int)$user['id']]
                     );
+                    session_regenerate_id(true);
                     $_SESSION['flash_success'] = 'Die Zwei-Faktor-Authentifizierung wurde für deinen Account deaktiviert.';
                 }
             }

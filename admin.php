@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/app/bootstrap.php';
+send_nocache_noindex_headers();
 
 use App\Core\Auth;
 use App\Core\Config;

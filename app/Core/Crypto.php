@@ -13,15 +13,35 @@ class Crypto
 {
     private const CIPHER = 'aes-256-gcm';
     private const PREFIX = 'ENCv1:';
+    private const PHP_GUARD_HEADER = "<?php exit; ?>\n";
+
+    /**
+     * Extrahiert den Base64-kodierten 32-Byte-Schlüssel sowohl aus PHP-geschützten Schlüsseldateien
+     * (mit <?php exit; ?> Kopfzeile für Nginx-/Apache-Schutz) als auch aus reinen Text-Schlüsseldateien.
+     */
+    public static function extractBase64Key(string $rawContent): string
+    {
+        $cleaned = preg_replace('/^\s*<\?php\b.*?\?>\s*/is', '', $rawContent);
+        return trim((string)$cleaned);
+    }
+
+    /**
+     * Formatiert einen Base64-Schlüssel als direktaufruf-geschützte PHP-Datei.
+     */
+    public static function formatArmoredKeyContent(string $base64Key): string
+    {
+        return self::PHP_GUARD_HEADER . trim($base64Key) . "\n";
+    }
 
     private static function getKey(): string
     {
         $keyPath = Config::keyPath();
         if (!is_file($keyPath)) {
-            throw new RuntimeException('Verschlüsselungsschlüssel (secret.key) nicht gefunden unter: ' . $keyPath);
+            throw new RuntimeException('Verschlüsselungsschlüssel nicht gefunden.');
         }
-        $raw = trim((string)file_get_contents($keyPath));
-        $key = base64_decode($raw, true);
+        $raw = (string)file_get_contents($keyPath);
+        $b64 = self::extractBase64Key($raw);
+        $key = base64_decode($b64, true);
         if ($key === false || strlen($key) !== 32) {
             throw new RuntimeException('Ungültiger Verschlüsselungsschlüssel.');
         }
@@ -35,10 +55,47 @@ class Crypto
         $path = $targetPath ?: Config::defaultKeyPath();
         $dir = dirname($path);
         if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
+            mkdir($dir, 0750, true);
         }
-        file_put_contents($path, $encoded, LOCK_EX);
+        file_put_contents($path, self::formatArmoredKeyContent($encoded), LOCK_EX);
+        @chmod($path, 0600);
         return $encoded;
+    }
+
+    /**
+     * Wandelt eine ältere storage/config/secret.key Datei verlustfrei in die PHP-geschützte
+     * storage/config/secret.key.php um (Schutz auf Nicht-Apache-Servern wie Nginx) und setzt Dateirechte 0600.
+     */
+    public static function upgradeLegacyKeyFileIfPresent(): void
+    {
+        $custom = trim((string)Config::get('custom_key_path', ''));
+        if ($custom !== '') {
+            if (is_file($custom)) {
+                @chmod($custom, 0600);
+            }
+            return;
+        }
+
+        $legacyPath = Config::legacyKeyPath();
+        $newPhpPath = Config::defaultKeyPath();
+
+        if (is_file($legacyPath) && !is_file($newPhpPath)) {
+            $raw = (string)@file_get_contents($legacyPath);
+            $b64 = self::extractBase64Key($raw);
+            $decoded = base64_decode($b64, true);
+            if ($decoded !== false && strlen($decoded) === 32) {
+                $written = @file_put_contents($newPhpPath, self::formatArmoredKeyContent($b64), LOCK_EX);
+                if ($written !== false) {
+                    @chmod($newPhpPath, 0600);
+                    $verify = self::extractBase64Key((string)@file_get_contents($newPhpPath));
+                    if ($verify === $b64) {
+                        @unlink($legacyPath);
+                    }
+                }
+            }
+        } elseif (is_file($newPhpPath)) {
+            @chmod($newPhpPath, 0600);
+        }
     }
 
     public static function encrypt(string $plaintext): string

@@ -7,6 +7,7 @@ class Auth
 {
     private const MAX_ATTEMPTS = 5;
     private const LOCKOUT_MINUTES = 15;
+    private const SESSION_IDLE_SECONDS = 5400; // 90 Minuten Inaktivitäts-Timeout im Backend
 
     private static ?array $verifiedUserCache = null;
     private static bool $userCheckedThisRequest = false;
@@ -113,6 +114,44 @@ class Auth
         }
     }
 
+    /**
+     * Allgemeines IP-basiertes Rate-Limiting für öffentliche Formulare & Geheim-Link-Passwörter.
+     */
+    public static function isActionRateLimited(string $scope, int $maxAttempts, int $windowMinutes = 15): bool
+    {
+        try {
+            $tAttempts = Database::table('login_attempts');
+            $cutoff = date('Y-m-d H:i:s', time() - ($windowMinutes * 60));
+            Database::query("DELETE FROM {$tAttempts} WHERE attempted_at < :cut", ['cut' => $cutoff]);
+
+            $scopedIdent = mb_strtolower('act:' . trim($scope) . ':' . self::clientIpHash(), 'UTF-8');
+            $count = (int)Database::fetchScalar(
+                "SELECT COUNT(*) FROM {$tAttempts} WHERE identifier = :ident AND attempted_at >= :cut",
+                ['ident' => $scopedIdent, 'cut' => $cutoff]
+            );
+            return $count >= $maxAttempts;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    public static function recordActionAttempt(string $scope): void
+    {
+        try {
+            $tAttempts = Database::table('login_attempts');
+            $scopedIdent = mb_strtolower('act:' . trim($scope) . ':' . self::clientIpHash(), 'UTF-8');
+            Database::query(
+                "INSERT INTO {$tAttempts} (ip_hash, identifier, attempted_at) VALUES (:iph, :ident, :now)",
+                [
+                    'iph'   => self::clientIpHash(),
+                    'ident' => $scopedIdent,
+                    'now'   => date('Y-m-d H:i:s'),
+                ]
+            );
+        } catch (\Throwable) {
+        }
+    }
+
     private static function clearFailedAttempts(string $identifier = ''): void
     {
         try {
@@ -198,10 +237,19 @@ class Auth
         }
 
         $secretEnc = (string)($user['totp_secret'] ?? '');
-        $secret = Crypto::isEncrypted($secretEnc) ? Crypto::decrypt($secretEnc) : $secretEnc;
+        $secret    = Crypto::isEncrypted($secretEnc) ? Crypto::decrypt($secretEnc) : $secretEnc;
+        $lastSlice = isset($user['last_totp_slice']) && $user['last_totp_slice'] !== null ? (int)$user['last_totp_slice'] : null;
 
-        // 1. Regulären 6-stelligen TOTP-App-Code prüfen
-        if (Totp::verifyCode($secret, $code)) {
+        // 1. Regulären 6-stelligen TOTP-App-Code prüfen (inkl. Einmaligkeits-/Replay-Schutz)
+        $matchedSlice = Totp::verifyCodeOnce($secret, $code, $lastSlice);
+        if ($matchedSlice !== null) {
+            try {
+                Database::query("UPDATE {$table} SET last_totp_slice = :sl WHERE id = :id", [
+                    'sl' => $matchedSlice,
+                    'id' => (int)$user['id'],
+                ]);
+            } catch (\Throwable) {
+            }
             unset($_SESSION['pending_2fa_user_id'], $_SESSION['pending_2fa_fails']);
             self::clearFailedAttempts($ident);
             self::clearFailedAttempts((string)$user['email']);
@@ -248,12 +296,21 @@ class Auth
     private static function completeLoginSession(array $user): void
     {
         session_regenerate_id(true);
-        $_SESSION['user_id']    = (int)$user['id'];
-        $_SESSION['user_email'] = (string)$user['email'];
-        $_SESSION['user_name']  = (string)$user['name'];
-        $_SESSION['user_role']  = (string)$user['role'];
+        $_SESSION['user_id']          = (int)$user['id'];
+        $_SESSION['user_email']       = (string)$user['email'];
+        $_SESSION['user_name']        = (string)$user['name'];
+        $_SESSION['user_role']        = (string)$user['role'];
+        $_SESSION['last_activity_ts'] = time();
         self::$userCheckedThisRequest = false;
         self::$verifiedUserCache = null;
+    }
+
+    public static function consumeTimeoutNotice(): string
+    {
+        self::initSession();
+        $msg = (string)($_SESSION['login_timeout_notice'] ?? '');
+        unset($_SESSION['login_timeout_notice']);
+        return $msg;
     }
 
     public static function logout(): void
@@ -282,6 +339,17 @@ class Auth
         if (self::$userCheckedThisRequest) {
             return self::$verifiedUserCache;
         }
+
+        // Inaktivitäts-Timeout prüfen (standardmäßig 90 Minuten)
+        $lastAct = (int)($_SESSION['last_activity_ts'] ?? 0);
+        if ($lastAct > 0 && (time() - $lastAct) > self::SESSION_IDLE_SECONDS) {
+            self::logout();
+            self::initSession();
+            $_SESSION['login_timeout_notice'] = 'Deine Sitzung wurde nach 90 Minuten Inaktivität aus Sicherheitsgründen automatisch abgemeldet.';
+            self::$userCheckedThisRequest = true;
+            return null;
+        }
+        $_SESSION['last_activity_ts'] = time();
 
         self::$userCheckedThisRequest = true;
         $uid = (int)$_SESSION['user_id'];

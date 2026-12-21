@@ -16,7 +16,11 @@ class EventAdminController
         $events = EventRepository::all();
         $tRegs   = Database::table('registrations');
         $tGroups = Database::table('event_groups');
+        $tVals   = Database::table('registration_values');
+        $tFields = Database::table('form_fields');
+        $today   = date('Y-m-d');
 
+        $pastEventsWithSensitiveData = [];
         foreach ($events as &$ev) {
             $eid = (int)$ev['id'];
             $ev['groups'] = EventRepository::getGroupsWithSeats($eid);
@@ -32,15 +36,62 @@ class EventAdminController
                 "SELECT COUNT(*) FROM {$tRegs} r LEFT JOIN {$tGroups} g ON g.id = r.group_id WHERE r.event_id = :eid AND r.is_confirmed = 1 AND r.is_waitlist = 1 AND COALESCE(g.show_in_registration, 1) = 1",
                 ['eid' => $eid]
             );
+            $ev['unconfirmed_reserved_regs'] = (int)Database::fetchScalar(
+                "SELECT COUNT(*) FROM {$tRegs} r LEFT JOIN {$tGroups} g ON g.id = r.group_id WHERE r.event_id = :eid AND r.is_confirmed = 0 AND r.is_waitlist = 0 AND COALESCE(g.show_in_registration, 1) = 1",
+                ['eid' => $eid]
+            );
             $ev['unpaid_regs'] = (int)Database::fetchScalar(
                 "SELECT COUNT(*) FROM {$tRegs} r LEFT JOIN {$tGroups} g ON g.id = r.group_id WHERE r.event_id = :eid AND r.is_confirmed = 1 AND r.is_waitlist = 0 AND r.is_fully_paid = 0 AND COALESCE(g.show_in_registration, 1) = 1",
                 ['eid' => $eid]
             );
+
+            if (Auth::isAdmin() && !empty($ev['end_date']) && $ev['end_date'] < $today) {
+                $sensCnt = (int)Database::fetchScalar(
+                    "SELECT COUNT(*) FROM {$tVals} rv
+                     INNER JOIN {$tFields} f ON f.id = rv.field_id
+                     INNER JOIN {$tRegs} r ON r.id = rv.registration_id
+                     WHERE r.event_id = :eid AND f.is_sensitive = 1 AND rv.field_value != ''",
+                    ['eid' => $eid]
+                );
+                if ($sensCnt > 0) {
+                    $pastEventsWithSensitiveData[] = $ev['title'] . ' (' . $sensCnt . ' Einträge)';
+                }
+            }
         }
         unset($ev);
 
+        $missingLegalLinks = [];
+        if (Auth::isAdmin()) {
+            if (trim((string)Database::getSetting('privacy_url', '')) === '') {
+                $missingLegalLinks[] = 'Datenschutzerklärung';
+            }
+            if (trim((string)Database::getSetting('imprint_url', '')) === '') {
+                $missingLegalLinks[] = 'Impressum';
+            }
+        }
+
         ob_start();
         ?>
+        <?php if (!empty($pastEventsWithSensitiveData)): ?>
+            <div class="alert" style="background:#fff7ed;border:1px solid #fdba74;border-left:4px solid #ea580c;color:#9a3412;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.85rem;">
+                <div style="flex:1 1 320px;font-weight:400;font-size:0.9rem;">
+                    <strong style="display:block;margin-bottom:0.2rem;">Datenschutz-Hinweis: Sensible Daten vergangener Veranstaltungen vorhanden</strong>
+                    Für bereits beendete Veranstaltungen (<strong><?= e(implode(', ', $pastEventsWithSensitiveData)) ?></strong>) sind noch sensible Gesundheitsangaben gespeichert.
+                    Mit Ende der Veranstaltung ist die Rechtsgrundlage zur Speicherung dieser Gesundheitsdaten weggefallen – bitte leere sie im DSGVO-Center.
+                </div>
+                <a href="admin.php?module=gdpr" class="btn btn-warning btn-sm" style="white-space:nowrap;">Zum DSGVO-Center &rarr;</a>
+            </div>
+        <?php endif; ?>
+
+        <?php if (!empty($missingLegalLinks)): ?>
+            <div class="alert" style="background:#fefce8;border:1px solid #fde047;border-left:4px solid #ca8a04;color:#854d0e;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.85rem;">
+                <div style="flex:1 1 320px;font-weight:400;font-size:0.9rem;">
+                    <strong style="display:block;margin-bottom:0.2rem;">Rechtlicher Hinweis (§ 5 DDG / Art. 13 DSGVO): <?= e(implode(' & ', $missingLegalLinks)) ?> fehlt</strong>
+                    Für öffentliche Anmeldeseiten ist noch kein Link für <strong><?= e(implode(' und ', $missingLegalLinks)) ?></strong> hinterlegt. Bitte trage die URLs ein, damit sie unten im Seiten-Footer erscheinen.
+                </div>
+                <a href="admin.php?module=settings" class="btn btn-secondary btn-sm" style="white-space:nowrap;">In den Seiteneinstellungen eintragen &rarr;</a>
+            </div>
+        <?php endif; ?>
         <div class="card">
             <div class="card-header">
                 <h2>Veranstaltungen (Cons)</h2>
@@ -106,6 +157,9 @@ class EventAdminController
                                     <td data-label="Anmeldungen">
                                         <div class="mcard-val">
                                             <strong><?= $ev['confirmed_regs'] ?></strong> bestätigt
+                                            <?php if ((int)($ev['count_unconfirmed'] ?? 0) === 1 && $ev['unconfirmed_reserved_regs'] > 0): ?>
+                                                <span style="color:#0369a1;font-weight:600;" title="Unbestätigte Anmeldungen reservieren in dieser Veranstaltung bereits einen Platz">(+ <?= $ev['unconfirmed_reserved_regs'] ?> unbest. res.)</span>
+                                            <?php endif; ?>
                                             <?php if ($ev['waitlist_regs'] > 0): ?>
                                                 <span style="color:#c2410c;font-weight:600;">(+ <?= $ev['waitlist_regs'] ?> WL)</span>
                                             <?php endif; ?>
@@ -231,9 +285,10 @@ class EventAdminController
             $location        = trim((string)($_POST['location'] ?? ''));
             $locSuffix       = trim((string)($_POST['location_suffix'] ?? ''));
             $mapsUrl         = trim((string)($_POST['maps_url'] ?? ''));
-            $status          = ($_POST['status'] ?? 'open') === 'locked' ? 'locked' : 'open';
-            $waitlistEnabled = isset($_POST['waitlist_enabled']) ? 1 : 0;
-            $unlockPassword  = trim((string)($_POST['unlock_password'] ?? ''));
+            $status           = ($_POST['status'] ?? 'open') === 'locked' ? 'locked' : 'open';
+            $waitlistEnabled  = isset($_POST['waitlist_enabled']) ? 1 : 0;
+            $countUnconfirmed = isset($_POST['count_unconfirmed']) ? 1 : 0;
+            $unlockPassword   = trim((string)($_POST['unlock_password'] ?? ''));
             $isBilingual     = isset($_POST['is_bilingual']) ? 1 : 0;
             $theme           = trim((string)($_POST['theme'] ?? ''));
             $headerMode      = trim((string)($_POST['header_mode'] ?? ''));
@@ -242,6 +297,14 @@ class EventAdminController
             $flyerUrl        = trim((string)($_POST['flyer_url'] ?? ''));
             $forumUrl        = trim((string)($_POST['forum_url'] ?? ''));
             $adminEmail      = trim((string)($_POST['admin_email'] ?? ''));
+
+            foreach (['Karten-/Maps-Link' => $mapsUrl, 'Externe Flyer-URL' => $flyerUrl, 'Forum-Link' => $forumUrl] as $uLabel => $uVal) {
+                if (!is_valid_http_url($uVal)) {
+                    $_SESSION['flash_error'] = "Ungültige Web-Adresse im Feld „{$uLabel}“: Bitte eine vollständige Adresse mit https:// oder http:// angeben.";
+                    header('Location: admin.php?module=events&action=' . ($isNew ? 'new' : 'edit&id=' . $id));
+                    exit;
+                }
+            }
 
             // Optionaler Upload eines Veranstaltungslogos für den Header (mit Sanity-Check)
             $oldHeaderLogo  = (string)($event['header_logo_path'] ?? '');
@@ -319,6 +382,7 @@ class EventAdminController
                 'maps'      => $mapsUrl,
                 'status'    => $status,
                 'waitlist'  => $waitlistEnabled,
+                'cntunconf' => $countUnconfirmed,
                 'unlock'    => $unlockPassword,
                 'biling'    => $isBilingual,
                 'theme'     => $theme !== '' ? $theme : null,
@@ -336,8 +400,8 @@ class EventAdminController
             if ($isNew) {
                 Database::query(
                     "INSERT INTO {$tEvents}
-                     (title, subtitle, start_date, end_date, countdown_target, show_on_index, show_countdown, location_prefix, location, location_suffix, maps_url, status, waitlist_enabled, unlock_password, is_bilingual, theme, header_mode, header_logo_path, banner_image_path, header_text_de, header_text_en, flyer_url, flyer_file_path, forum_url, admin_email)
-                     VALUES (:title, :subtitle, :sdate, :edate, :cdtarget, :sindex, :scd, :lpre, :loc, :lsuf, :maps, :status, :waitlist, :unlock, :biling, :theme, :hmode, :hlogo, :bimg, :htext_de, :htext_en, :flyer, :flyerfile, :forum, :aemail)",
+                     (title, subtitle, start_date, end_date, countdown_target, show_on_index, show_countdown, location_prefix, location, location_suffix, maps_url, status, waitlist_enabled, count_unconfirmed, unlock_password, is_bilingual, theme, header_mode, header_logo_path, banner_image_path, header_text_de, header_text_en, flyer_url, flyer_file_path, forum_url, admin_email)
+                     VALUES (:title, :subtitle, :sdate, :edate, :cdtarget, :sindex, :scd, :lpre, :loc, :lsuf, :maps, :status, :waitlist, :cntunconf, :unlock, :biling, :theme, :hmode, :hlogo, :bimg, :htext_de, :htext_en, :flyer, :flyerfile, :forum, :aemail)",
                     $params
                 );
                 $newId = Database::lastInsertId();
@@ -355,7 +419,7 @@ class EventAdminController
                      title = :title, subtitle = :subtitle, start_date = :sdate, end_date = :edate,
                      countdown_target = :cdtarget, show_on_index = :sindex, show_countdown = :scd,
                      location_prefix = :lpre, location = :loc, location_suffix = :lsuf, maps_url = :maps,
-                     status = :status, waitlist_enabled = :waitlist, unlock_password = :unlock, is_bilingual = :biling,
+                     status = :status, waitlist_enabled = :waitlist, count_unconfirmed = :cntunconf, unlock_password = :unlock, is_bilingual = :biling,
                      theme = :theme, header_mode = :hmode, header_logo_path = :hlogo, banner_image_path = :bimg,
                      header_text_de = :htext_de, header_text_en = :htext_en,
                      flyer_url = :flyer, flyer_file_path = :flyerfile, forum_url = :forum, admin_email = :aemail
@@ -396,6 +460,7 @@ class EventAdminController
             'maps_url'          => '',
             'status'            => 'open',
             'waitlist_enabled'  => 1,
+            'count_unconfirmed' => 0,
             'unlock_password'   => bin2hex(random_bytes(4)),
             'is_bilingual'      => 0,
             'theme'             => '',
@@ -542,7 +607,12 @@ class EventAdminController
                                 <input type="checkbox" name="waitlist_enabled" value="1" <?= (int)($ev['waitlist_enabled'] ?? 1) === 1 ? 'checked' : '' ?>>
                                 Wartelisten-Anmeldung bei ausgebuchten Teilnehmergruppen ermöglichen
                             </label>
-                            <div class="help-text">Wenn aktiv, können sich Teilnehmer für ausgebuchte Gruppen auf die Warteliste anmelden (Reihenfolge nach E-Mail-Bestätigung).</div>
+                            <div class="help-text">Wenn aktiv, können sich Teilnehmer für ausgebuchte Gruppen auf die Warteliste anmelden.</div>
+                            <label style="margin-top:0.65rem;">
+                                <input type="checkbox" name="count_unconfirmed" value="1" <?= (int)($ev['count_unconfirmed'] ?? 0) === 1 ? 'checked' : '' ?>>
+                                Unbestätigte Anmeldungen sofort auf freie Plätze anrechnen
+                            </label>
+                            <div class="help-text">Wenn aktiv, reserviert bereits das Absenden des Formulars einen Platz (statt erst der Klick auf den E-Mail-Bestätigungslink), bevor die Warteliste greift.</div>
                         </div>
                         <div class="form-group">
                             <label>
@@ -821,6 +891,9 @@ class EventAdminController
                                             <div class="mcard-val" style="line-height:1.45;">
                                                 <div>
                                                     <strong><?= (int)$g['confirmed_count'] ?></strong> best.
+                                                    <?php if (!empty($g['count_unconfirmed']) && (int)($g['unconfirmed_regular_count'] ?? 0) > 0): ?>
+                                                        <span class="badge badge-blue" title="Unbestätigte Anmeldungen reservieren in dieser Con bereits einen Platz">+<?= (int)$g['unconfirmed_regular_count'] ?> unbest. res.</span>
+                                                    <?php endif; ?>
                                                     <?php if ((int)($g['waitlist_count'] ?? 0) > 0): ?>
                                                         <span class="badge badge-orange">+<?= (int)$g['waitlist_count'] ?> WL</span>
                                                     <?php endif; ?>

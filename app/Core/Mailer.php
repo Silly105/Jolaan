@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 /**
- * 100 % nativer E-Mail- und SMTP-Client für PHP 8.x (ohne PHPMailer oder externe Libraries).
+ * 100 % nativer E-Mail- und SMTP-Client für PHP 8.3+ (ohne PHPMailer oder externe Libraries).
  * Unterstützt sowohl den direkten Versand über den eigenen Webserver (PHP mail())
  * als auch externen SMTP-Versand inkl. STARTTLS (Port 587), SSL/TLS (Port 465) und AUTH LOGIN.
  */
@@ -130,7 +130,19 @@ class Mailer
         $errno  = 0;
         $errstr = '';
 
-        $fp = @stream_socket_client($remote, $errno, $errstr, 12, STREAM_CLIENT_CONNECT);
+        $contextOptions = [];
+        if ($smtpEnc === 'ssl' || $smtpEnc === 'tls') {
+            $contextOptions['ssl'] = [
+                'verify_peer'       => true,
+                'verify_peer_name'  => true,
+                'allow_self_signed' => false,
+                'peer_name'         => $smtpHost,
+                'SNI_enabled'       => true,
+            ];
+        }
+        $streamContext = stream_context_create($contextOptions);
+
+        $fp = @stream_socket_client($remote, $errno, $errstr, 12, STREAM_CLIENT_CONNECT, $streamContext);
         if (!is_resource($fp)) {
             self::$lastError = "SMTP-Verbindung zu {$smtpHost}:{$smtpPort} fehlgeschlagen ({$errno}: {$errstr})";
             return false;
@@ -146,9 +158,10 @@ class Mailer
 
             if ($smtpEnc === 'tls') {
                 self::sendSmtpCmd($fp, 'STARTTLS', [220]);
-                $cryptoOk = @stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT);
+                $tlsMethods = STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT') ? STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT : 0);
+                $cryptoOk = @stream_socket_enable_crypto($fp, true, $tlsMethods);
                 if ($cryptoOk !== true) {
-                    throw new \RuntimeException('STARTTLS-Verschlüsselung konnte nicht ausgehandelt werden.');
+                    throw new \RuntimeException('STARTTLS-Verschlüsselung bzw. Zertifikatsprüfung fehlgeschlagen.');
                 }
                 self::sendSmtpCmd($fp, "EHLO {$ehloHost}", [250]);
             }

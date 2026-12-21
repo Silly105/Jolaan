@@ -131,7 +131,7 @@ class HelpController
                     <summary>Wie funktioniert die Warteliste und wie lasse ich jemanden nachrücken?</summary>
                     <div class="help-acc-body">
                         <ul>
-                            <li><strong>Wie landet jemand auf der Warteliste?</strong> Sobald eine Teilnehmergruppe voll ist, können sich Interessenten auf die Warteliste anmelden. Über den genauen Wartelisten-Platz (#1, #2, …) entscheidet fair der Zeitpunkt, zu dem der Teilnehmer den Bestätigungslink in seiner E-Mail anklickt.</li>
+                            <li><strong>Wie landet jemand auf der Warteliste?</strong> Sobald eine Teilnehmergruppe voll ist, können sich Interessenten auf die Warteliste anmelden. Standardmäßig entscheidet fair der Zeitpunkt, zu dem der Teilnehmer den Bestätigungslink in seiner E-Mail anklickt. <em>Optional kann ein Admin in den Con-Einstellungen aktivieren, dass bereits unbestätigte Anmeldungen sofort beim Absenden des Formulars einen Platz reservieren, bevor die Warteliste anspringt.</em></li>
                             <li><strong>Kein Vordrängeln bei Absagen:</strong> Solange noch Personen auf der Warteliste stehen, bleibt die Gruppe auf der öffentlichen Webseite automatisch als <em>Ausgebucht / Warteliste</em> markiert – selbst wenn ein regulärer Platz durch eine Absage frei wird. In der Anmeldeverwaltung siehst du dann den orangenen Hinweis <em>„Platz frei für Warteliste“</em>.</li>
                             <li><strong>Wartelistenplatz bestätigen:</strong> Unten im orangenen Kasten der <strong>Anmeldeverwaltung</strong> kannst du mit <strong>✉️ Wartelistenplatz bestätigen</strong> eine Info-Mail mit dem aktuellen Wartelistenplatz senden.</li>
                             <li><strong>Nachrücken lassen (2 Möglichkeiten):</strong>
@@ -162,7 +162,7 @@ class HelpController
                         <ol>
                             <li>Scrolle in der <strong>Anmeldeverwaltung</strong> nach unten zum gelben Kasten <strong>Noch nicht per E-Mail bestätigt</strong>.</li>
                             <li>Prüfe kurz, ob in der E-Mail-Adresse ein Tippfehler steckt (falls ja: über <strong>✏️ Bearbeiten</strong> im Stammsatz korrigieren und speichern).</li>
-                            <li>Klicke auf <strong>✉️ E-Mail-Bestätigung erneut senden</strong> – oder klicke auf <strong>✔ Manuell freischalten</strong>, wenn dir die Person persönlich bestätigt hat, dass sie teilnehmen möchte.</li>
+                            <li>Klicke auf <strong>✉️ E-Mail-Bestätigung erneut senden</strong> – oder klicke auf <strong>✔ Manuell freischalten</strong>, wenn dir die Person persönlich bestätigt hat, dass sie teilnehmen möchte. Offensichtliche Tippfehler-Dubletten kannst du dort auch direkt per <strong>🗑️ Löschen</strong> wieder freigeben.</li>
                         </ol>
                     </div>
                 </details>
@@ -171,8 +171,8 @@ class HelpController
                     <summary>Wie stelle ich verfügbare Plätze um oder trage jemanden selbst ein?</summary>
                     <div class="help-acc-body">
                         <ul>
-                            <li><strong>Kontingente & Sperren anpassen:</strong> Unter <strong>Verfügbare Plätze</strong> können sowohl SL als auch Admins die maximale Platzzahl ändern, über <em>Manueller Override</em> eine feste Zahl freier Plätze für die Startseite vorgeben oder eine einzelne Gruppe per Haken <em>Gruppe voll / gesperrt</em> schließen.</li>
-                            <li><strong>Interne Orga-Felder pflegen:</strong> Öffnest du einen Teilnehmer, findest du unten blau hinterlegt eure internen Felder (z. B. <em>Zimmerzuweisung, Aufbau-/Abbauhelfer, SL-Notizen</em>), die nur im Backend sichtbar sind.</li>
+                            <li><strong>Kontingente & Sperren anpassen:</strong> Unter <strong>Verfügbare Plätze</strong> können sowohl SL als auch Admins die maximale Platzzahl ändern, über <em>Override</em> eine feste Zahl freier Plätze für die Startseite vorgeben oder eine einzelne Gruppe per Haken <em>Voll / gesperrt</em> schließen.</li>
+                            <li><strong>Interne Orga-Felder pflegen:</strong> Öffnest du einen Teilnehmer, findest du unten blau hinterlegt eure internen Felder (z. B. <em>Zimmerzuweisung, Aufbau-/Abbauhelfer, SL-Notizen</em>), die nur im Backend sichtbar sind. <em>Tipp: Formuliere personenbezogene Notizen stets sachlich, da interne Vermerke zur Person rechtlich bei einer DSGVO-Auskunft (Art. 15 DSGVO) mit ausgegeben werden.</em></li>
                             <li><strong>Teilnehmer manuell eintragen:</strong> Über den Button <strong>➕ Teilnehmer manuell eintragen</strong> oben rechts in der Anmeldeverwaltung kannst du Personen auch direkt selbst anlegen.</li>
                             <li><strong>Familien / Haushalte mit gleicher E-Mail:</strong> Im Online-Formular können mehrere verschiedene Personen (unterschiedlicher Name) problemlos dieselbe E-Mail-Adresse nutzen. Nach dem Absenden der ersten Anmeldung erscheint für Familien direkt der Button <em>„Weitere Person anmelden (Daten übernehmen)“</em>.</li>
                         </ul>
@@ -208,8 +208,9 @@ class HelpController
                         <ol>
                             <li>Klicke ganz unten links in der Seitenleiste auf <strong>Passwort & 2FA</strong>.</li>
                             <li>Links änderst du dein Passwort; rechts kannst du die <strong>Zwei-Faktor-Authentifizierung (2FA)</strong> aktivieren.</li>
-                            <li>Scanne dazu einfach den angezeigten QR-Code mit einer Authenticator-App (z. B. <em>Google Authenticator, Aegis, Bitwarden, 1Password, Apple Passwörter</em>) und gib den 6-stelligen Code ein.</li>
+                            <li>Scanne dazu einfach den angezeigten QR-Code mit einer Authenticator-App (z. B. <em>Google Authenticator, Aegis, Bitwarden, 1Password, Apple Passwörter</em>) und gib den 6-stelligen Code ein (jeder Code ist durch den Replay-Schutz nur genau einmal gültig).</li>
                             <li><strong>Wichtig:</strong> Speichere dir danach unbedingt die <strong>8 Einmal-Notfallcodes</strong> ab! Selbst ein Administrator kann dein 2FA im Web-Backend nicht ohne gültigen Code ausschalten.</li>
+                            <li><strong>Automatischer Logout:</strong> Nach 90 Minuten ohne Aktivität meldet das Backend deine Sitzung aus Sicherheitsgründen automatisch ab (z. B. falls ein Con-Laptop unbeaufsichtigt bleibt).</li>
                         </ol>
                     </div>
                 </details>
@@ -278,11 +279,33 @@ class HelpController
                 </details>
 
                 <details class="help-acc">
-                    <summary>Nach der Con: Gesundheitsdaten per 1-Klick löschen & DSGVO-Auskunft</summary>
+                    <summary>Nach der Con: Zweistufige Datenbereinigung, Aufbewahrungsfristen & DSGVO-Auskunft</summary>
                     <div class="help-acc-body">
                         <ul>
-                            <li><strong>Nach Veranstaltungsende aufräumen:</strong> Öffne das <strong>DSGVO-Center</strong> und klicke neben der vergangenen Con auf <strong>🧹 Sensible Daten jetzt leeren</strong>. Damit werden alle Gesundheitsangaben (Allergien, Krankheiten etc.) dieser Con unwiderruflich gelöscht, während Namen, Zahlungsdaten und Kontaktdaten erhalten bleiben.</li>
-                            <li><strong>Auskunft oder Komplettlöschung auf Anfrage:</strong> Oben im <strong>DSGVO-Center</strong> kannst du nach Name oder E-Mail suchen, einen fertigen Auskunftsbericht über alle Veranstaltungen hinweg drucken oder alle Einträge einer Person endgültig löschen.</li>
+                            <li><strong>Automatische Einwilligungen im Formular:</strong> Sobald ein Teilnehmer etwas in ein als <em>Sensibel</em> markiertes Feld (Allergien, Krankheiten etc.) einträgt, holt das Formular automatisch die gesetzlich vorgeschriebene ausdrückliche Einwilligung nach Art. 9 DSGVO ein. Bei einem U18-Geburtsdatum zum Con-Start wird ebenso automatisch die Zustimmung der Erziehungsberechtigten abgefragt – beides wird im Teilnehmer-Protokoll vermerkt.</li>
+                            <li><strong>Stufe 1 direkt nach Con-Ende (Gesundheitsdaten leeren):</strong> Sobald eine Veranstaltung vorbei ist, erinnert dich das Dashboard automatisch daran, falls noch sensible Gesundheitsdaten gespeichert sind. Klicke im <strong>DSGVO-Center</strong> auf <strong>🧹 Sensible Daten jetzt leeren</strong> – damit werden alle Gesundheitsangaben dieser Con restlos gelöscht, während Namen, Zahlungs- und Kontaktdaten erhalten bleiben.</li>
+                            <li><strong>Stufe 2 nach Abschluss der Nachbereitung (Alle Anmeldungen löschen, Struktur behalten):</strong> Wenn Nachbereitung und Kassenprüfung erledigt sind (Vereine/Gewerbe exportieren Buchungsbelege vorher für ihre steuerliche Aufbewahrungsfrist nach § 147 AO), kannst du im <strong>DSGVO-Center</strong> über <strong>🗑️ Alle Anmeldungen löschen (Struktur behalten)</strong> sämtliche Teilnehmer- und unbestätigten Anmeldedaten dieser Con vom Webserver entfernen – die leere Veranstaltung samt Abfragefeldern, Gruppen und Listen bleibt als Vorlage für das nächste Jahr erhalten!</li>
+                            <li><strong>Auskunft oder Einzel-Löschung auf Anfrage:</strong> Oben im <strong>DSGVO-Center</strong> kannst du nach Name oder E-Mail suchen, einen bereinigten Auskunftsbericht (Druck/PDF oder JSON nach Art. 15 DSGVO) erstellen oder alle Einträge einer Person endgültig löschen (Art. 17 DSGVO).</li>
+                        </ul>
+                    </div>
+                </details>
+
+                <details class="help-acc">
+                    <summary>Spickzettel: Was gehört über dieses Anmeldesystem in unsere Datenschutzerklärung?</summary>
+                    <div class="help-acc-body">
+                        <p style="margin-top:0;">Trage unter <strong>Seiteneinstellungen</strong> unbedingt die Links zu eurem <strong>Impressum</strong> und eurer <strong>Datenschutzerklärung</strong> ein (solange einer fehlt, warnt dich das Dashboard). Für den Abschnitt „Online-Anmeldung“ in eurer Datenschutzerklärung helfen euch diese technischen Eckdaten des Systems:</p>
+                        <ul>
+                            <li><strong>Kein Datenabfluss an Dritte:</strong> Das System läuft vollständig auf eurem eigenen Webserver. Es bindet <strong>keine</strong> externen Schriftarten (kein Google Fonts), <strong>keine</strong> externen Skripte/CDNs, <strong>keine</strong> externen Captchas und <strong>kein</strong> Analyse-/Tracking-Tool ein.</li>
+                            <li><strong>Technisch notwendiges Session-Cookie:</strong> Es wird ausschließlich ein technisch erforderliches PHP-Session-Cookie gesetzt (Schutz vor Formular-Manipulation/CSRF, Sprachauswahl DE/EN, Login-Status der Orga). Dafür ist kein Cookie-Werbe-Banner nötig (§ 25 Abs. 2 TDDDG).</li>
+                            <li><strong>Zwecke &amp; Rechtsgrundlagen:</strong>
+                                <ul>
+                                    <li>Stamm-, Kontakt-, Zahlungs- und Spielangaben zur Durchführung der Veranstaltung: <em>Art. 6 Abs. 1 lit. b DSGVO (Vertragserfüllung / vorvertragliche Maßnahmen)</em>.</li>
+                                    <li>Freiwillige Gesundheitsangaben (z. B. Allergien, Krankheiten, Medikamente) zur Verpflegung und Notfallversorgung vor Ort: <em>Art. 9 Abs. 2 lit. a DSGVO (ausdrückliche, jederzeit widerrufliche Einwilligung im Formular)</em>.</li>
+                                    <li>Kurzzeitige Speicherung eines gehashten IP-Index (<code>HMAC-SHA256</code>, max. 15 Minuten) zur Abwehr automatisierter Brute-Force- und Spam-Angriffe: <em>Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der IT-Sicherheit)</em>.</li>
+                                </ul>
+                            </li>
+                            <li><strong>Technische Schutzmaßnahmen (Art. 32 DSGVO):</strong> Verschlüsselte Ablage von Kontakt- und Gesundheitsdaten in der Datenbank mittels <code>AES-256-GCM</code>; Zwei-Faktor-Authentifizierung und Rollenbeschränkung für Orga-Zugriffe.</li>
+                            <li><strong>Speicherdauer:</strong> Sensible Gesundheitsdaten werden unmittelbar nach Ende der Veranstaltung gelöscht; übrige Anmeldedaten nach Abschluss der Veranstaltungsnachbereitung bzw. nach Ablauf etwaiger gesetzlicher steuerlicher Aufbewahrungspflichten (§ 147 AO).</li>
                         </ul>
                     </div>
                 </details>
@@ -291,7 +314,7 @@ class HelpController
                     <summary>Wichtig für Backups & Notfall-Hilfe (Schlüsseldatei & 2FA-Reset per FTP)</summary>
                     <div class="help-acc-body">
                         <ul>
-                            <li><strong>Schlüsseldatei <code>secret.key</code> sichern:</strong> Alle verschlüsselten Teilnehmerdaten können nur zusammen mit der Datei <code>secret.key</code> (Standardpfad: <code>storage/config/secret.key</code>, unter <em>Seiteneinstellungen</em> auch außerhalb des Webroots verschiebbar) entschlüsselt werden. Sichere diese Datei einmalig an einem sicheren Ort!</li>
+                            <li><strong>Schlüsseldatei <code>secret.key.php</code> sichern:</strong> Alle verschlüsselten Teilnehmerdaten können nur zusammen mit der Schlüsseldatei <code>secret.key.php</code> (Standardpfad: <code>storage/config/secret.key.php</code> – sowohl auf Apache- als auch auf Nginx-Servern gegen Direktabruf geschützt und unter <em>Seiteneinstellungen</em> zusätzlich außerhalb des Webroots verschiebbar) entschlüsselt werden. Sichere diese Datei einmalig an einem sicheren Ort!</li>
                             <li><strong>Notfall-Reset bei verlorenem 2FA-Gerät + verlorenen Notfallcodes:</strong> Falls sich ein Benutzer komplett ausgesperrt hat, legt der Server-Inhaber per FTP/Dateimanager im Ordner <code>storage/config/</code> eine Textdatei namens <code>reset_2fa.txt</code> an, in der als einzige Zeile die Login-E-Mail-Adresse des betroffenen Accounts steht. Beim nächsten Login mit dem richtigen Passwort wird 2FA für diesen Account einmalig abgeschaltet und die Datei automatisch wieder gelöscht.</li>
                         </ul>
                     </div>

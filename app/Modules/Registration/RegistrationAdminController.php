@@ -80,11 +80,11 @@ class RegistrationAdminController
                 $reg   = RegistrationRepository::findWithValues($regId);
                 if ($reg && (int)$reg['event_id'] === $eventId && (int)$reg['is_confirmed'] === 0) {
                     $isSecret = (int)($reg['is_secret_unlock'] ?? 0) === 1;
-                    $goWait   = RegistrationRepository::determineWaitlistStatusOnConfirm($eventId, (int)$reg['group_id'], $isSecret);
+                    $goWait   = RegistrationRepository::determineWaitlistStatusOnConfirm($eventId, (int)$reg['group_id'], $isSecret, $reg);
                     $now      = date('Y-m-d H:i:s');
 
                     Database::query(
-                        "UPDATE {$tRegs} SET is_confirmed = 1, is_waitlist = :wait, confirmed_at = :cat WHERE id = :id AND event_id = :eid",
+                        "UPDATE {$tRegs} SET is_confirmed = 1, doi_token = '', is_waitlist = :wait, confirmed_at = :cat WHERE id = :id AND event_id = :eid",
                         ['wait' => $goWait ? 1 : 0, 'cat' => $now, 'id' => $regId, 'eid' => $eventId]
                     );
 
@@ -359,10 +359,12 @@ class RegistrationAdminController
             }
         }
 
-        // Warteliste streng chronologisch nach E-Mail-Bestätigung (confirmed_at ASC, id ASC) sortieren
-        usort($waitlistRegs, function (array $a, array $b): int {
-            $ca = (string)($a['confirmed_at'] ?: $a['created_at']);
-            $cb = (string)($b['confirmed_at'] ?: $b['created_at']);
+        $countUnconfirmed = (int)($event['count_unconfirmed'] ?? 0) === 1;
+
+        // Warteliste chronologisch sortieren (bei count_unconfirmed = 1 nach Anmeldungseingang, sonst nach E-Mail-Bestätigung)
+        usort($waitlistRegs, function (array $a, array $b) use ($countUnconfirmed): int {
+            $ca = $countUnconfirmed ? (string)$a['created_at'] : (string)($a['confirmed_at'] ?: $a['created_at']);
+            $cb = $countUnconfirmed ? (string)$b['created_at'] : (string)($b['confirmed_at'] ?: $b['created_at']);
             if ($ca === $cb) {
                 return (int)$a['id'] <=> (int)$b['id'];
             }
@@ -437,6 +439,9 @@ class RegistrationAdminController
                     <div class="card-header">
                         <h2>
                             <?= e($g['name_de']) ?> (<?= count($groupRegs) ?>)
+                            <?php if ($countUnconfirmed && (int)($g['unconfirmed_regular_count'] ?? 0) > 0): ?>
+                                <span class="badge badge-blue" style="margin-left:0.5rem;">+ <?= (int)$g['unconfirmed_regular_count'] ?> unbestätigt reserviert</span>
+                            <?php endif; ?>
                             <?php if (!$inReg): ?>
                                 <span class="badge badge-gray" style="margin-left:0.5rem;">Interne Gruppe</span>
                             <?php elseif (!empty($g['has_waiting_queue']) && ($g['raw_free'] ?? 0) > 0): ?>
@@ -551,7 +556,18 @@ class RegistrationAdminController
                                         </a>
                                     </td>
                                     <td data-label="E-Mail"><span class="mcard-val" style="word-break:break-all;"><?= e($r['email']) ?></span></td>
-                                    <td data-label="Gruppe"><span class="mcard-val"><?= e($r['group_name_de'] ?? '') ?></span></td>
+                                    <td data-label="Gruppe">
+                                        <span class="mcard-val">
+                                            <?= e($r['group_name_de'] ?? '') ?>
+                                            <?php if ($countUnconfirmed): ?>
+                                                <?php if ((int)($r['is_waitlist'] ?? 0) === 1): ?>
+                                                    <span class="badge badge-orange">Warteliste vorgemerkt</span>
+                                                <?php else: ?>
+                                                    <span class="badge badge-blue">Platz reserviert</span>
+                                                <?php endif; ?>
+                                            <?php endif; ?>
+                                        </span>
+                                    </td>
                                     <td data-label="Eingang"><span class="mcard-val"><?= e($r['created_at']) ?></span></td>
                                     <td class="mcard-actions" style="display:flex;flex-wrap:wrap;gap:0.4rem;">
                                         <form method="post" action="admin.php?module=registrations&event_id=<?= $eventId ?>" style="margin:0;">
@@ -568,6 +584,12 @@ class RegistrationAdminController
                                             <button type="submit" class="btn btn-secondary btn-sm">✔ Manuell freischalten</button>
                                         </form>
                                         <a href="admin.php?module=registrations&event_id=<?= $eventId ?>&action=edit&id=<?= $rid ?>" class="btn btn-secondary btn-sm">✏️ Bearbeiten</a>
+                                        <form method="post" action="admin.php?module=registrations&event_id=<?= $eventId ?>" onsubmit="return confirm(<?= e(json_encode('Unbestätigte Anmeldung von „' . $r['first_name'] . ' ' . $r['last_name'] . '“ (' . $r['email'] . ') wirklich löschen und ggf. reservierten Platz freigeben?')) ?>);" style="margin:0;">
+                                            <?= Auth::csrfField() ?>
+                                            <input type="hidden" name="sub_action" value="delete_person">
+                                            <input type="hidden" name="delete_id" value="<?= $rid ?>">
+                                            <button type="submit" class="btn btn-danger btn-sm">🗑️ Löschen</button>
+                                        </form>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -581,7 +603,7 @@ class RegistrationAdminController
         <?php if (!empty($waitlistRegs)): ?>
             <div class="card" style="border-color:#fdba74;">
                 <div class="card-header" style="background:#ffedd5;">
-                    <h2 style="color:#c2410c;">Wartelisten-Anmeldungen in Reihenfolge der E-Mail-Bestätigung (<?= count($waitlistRegs) ?>)</h2>
+                    <h2 style="color:#c2410c;">Wartelisten-Anmeldungen in Reihenfolge <?= $countUnconfirmed ? 'des Anmeldungseingangs' : 'der E-Mail-Bestätigung' ?> (<?= count($waitlistRegs) ?>)</h2>
                 </div>
                 <div class="card-body table-responsive">
                     <table class="data-table mobile-cards-table">
@@ -933,6 +955,9 @@ class RegistrationAdminController
                                 </label>
                             <?php else: ?>
                                 <input type="<?= e(in_array($type, ['date', 'number', 'email'], true) ? $type : 'text') ?>" id="f_<?= e($key) ?>" name="f[<?= e($key) ?>]" value="<?= e($val) ?>">
+                            <?php endif; ?>
+                            <?php if ($isOrgaOnly): ?>
+                                <div class="help-text">Hinweis: Personenbezogene Vermerke bitte sachlich formulieren – interne Einträge zur Person unterliegen bei Anfrage der Auskunftspflicht nach Art. 15 DSGVO.</div>
                             <?php endif; ?>
                         </div>
                     <?php endfor; ?>

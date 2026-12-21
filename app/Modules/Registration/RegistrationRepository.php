@@ -39,16 +39,20 @@ class RegistrationRepository
     }
 
     /**
-     * Prüft zum Zeitpunkt der E-Mail-Bestätigung (oder manuellen Freischaltung), ob die gewählte Teilnehmergruppe
-     * bereits voll ist oder die gesamte Veranstaltung gesperrt wurde. Falls ja (und die Anmeldung nicht über den
-     * Geheim-Link kam), wird der Teilnehmer auf die Warteliste (is_waitlist = 1) gesetzt.
+     * Prüft bei E-Mail-Bestätigung (oder manueller Freischaltung), ob der Teilnehmer auf der Warteliste landet.
+     * - Ist count_unconfirmed = 1 aktiv, wurde der Platz bereits beim Absenden des Formulars fest zugewiesen
+     *   ($existingReg['is_waitlist']), sodass sich ein Teilnehmer mit vorreserviertem Platz nicht selbst auf die Warteliste schiebt.
+     * - Ist count_unconfirmed = 0 (Standard), entscheidet der jetzige Zeitpunkt der Bestätigung anhand der freien Plätze.
      */
-    public static function determineWaitlistStatusOnConfirm(int $eventId, int $groupId, bool $isSecretUnlock): bool
+    public static function determineWaitlistStatusOnConfirm(int $eventId, int $groupId, bool $isSecretUnlock, ?array $existingReg = null): bool
     {
         if ($isSecretUnlock) {
             return false; // Geheim-Link überspringt immer die Warteliste
         }
         $event = EventRepository::find($eventId);
+        if ($event && (int)($event['count_unconfirmed'] ?? 0) === 1 && $existingReg !== null) {
+            return (int)($existingReg['is_waitlist'] ?? 0) === 1;
+        }
         if ($event && ($event['status'] ?? 'open') === 'locked') {
             return true;
         }
@@ -63,15 +67,20 @@ class RegistrationRepository
 
     /**
      * Berechnet den aktuellen Wartelistenplatz (1, 2, 3...) einer Anmeldung innerhalb ihrer Teilnehmergruppe
-     * anhand der Reihenfolge der E-Mail-Bestätigung (confirmed_at ASC, id ASC).
+     * (bei count_unconfirmed = 1 nach Anmeldungseingang created_at, sonst nach E-Mail-Bestätigung confirmed_at).
      */
     public static function getWaitlistPosition(int $eventId, int $groupId, int $registrationId): int
     {
-        $tRegs = Database::table('registrations');
+        $tRegs   = Database::table('registrations');
+        $event   = EventRepository::find($eventId);
+        $orderBy = ($event && (int)($event['count_unconfirmed'] ?? 0) === 1)
+            ? 'created_at ASC, id ASC'
+            : 'confirmed_at ASC, id ASC';
+
         $rows = Database::fetchAll(
             "SELECT id FROM {$tRegs}
              WHERE event_id = :eid AND group_id = :gid AND is_confirmed = 1 AND is_waitlist = 1
-             ORDER BY confirmed_at ASC, id ASC",
+             ORDER BY {$orderBy}",
             ['eid' => $eventId, 'gid' => $groupId]
         );
         $pos = 1;
