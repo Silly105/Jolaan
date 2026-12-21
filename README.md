@@ -11,6 +11,7 @@ Entwickelt für den direkten Einsatz auf jedem klassischen Shared-Webhosting (**
 - Alle Eingabefelder sind frei anpassbar und decken üblichen Fälle ab. Für die TeilnehmerInnen gibt es nicht viel Unterschied zu bekannten Systemen.
 - Die Anmeldung kann optional zweisprachig auch auf Englisch angeboten werden.
 - Es gibt 14 Themes: Eins für die Übersicht und optional ein anderes für jede Veranstaltung
+<p align="center"><img src="docs/designs.jpg" alt="Beispieldesigns" width="600"></p>
 
 - Hinter dem Orga-Login: Anleitungen und Hilfen für alle Funktionen, geschrieben für Menschen im Orgastress
 - Teilnehmerverwaltung mit Filtern, Listen, Zahlungseingängen, Anmeldebestätigungen etc.
@@ -22,8 +23,6 @@ Entwickelt für den direkten Einsatz auf jedem klassischen Shared-Webhosting (**
 - Datenschutzfunktionen: Sensible Informationen können nach dem Con mit einem Klick gelöscht werden, ein DSGVO-Datenauszug kann für einen Teilnehmer erstellt werden.
 - Und wenn das alles erstmal eingestellt ist für eine Veranstaltung, können alle Einstellungen bei der nächsten mit einem Klick übernommen werden.
 - GPL-3.0: Kommerzielle und private Nutzung, Veränderung und Weiterentwicklung erlaubt, Weitergabe unter Namensnennung und gleichen Lizenzbedingungen.
-
-![Beispieldesigns](docs/designs.png)
 
 ---
 
